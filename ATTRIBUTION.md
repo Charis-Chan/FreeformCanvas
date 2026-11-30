@@ -32,6 +32,8 @@
 | `docs/cpu_guide.md` | Claude Code (Anthropic) | Step-by-step guide with explained code for the CPU opponent, written from my decisions | |
 | `docs/collision_guide.md` | Claude Code (Anthropic) | Step-by-step guide with explained code for hit detection, damage, knockback angles and hitstun, written from my decisions | |
 | `docs/sprite_spec.md` | Claude Code (Anthropic) | Sprite spec (canvas, feet line, files, animation list, draw order), written from my decisions | Changed the file naming to `<character>_<animation>.png` |
+| `assets/sprites/lucy/lucy_dash.png` | Claude Code (Anthropic) | Lucy's forward dash (1 frame), built pixel by pixel from my run sprite (`lucy_run.png`): lower and further forward, hair and arms swept further back, back leg stretched out | Pose direction and revisions by me (thicker back leg) |
+| `assets/sprites/lucy/lucy_dash_back.png` | Claude Code (Anthropic) | Lucy's backward dash (1 frame), built pixel by pixel from my walk sprite (`lucy_walk.png`): leaning back, hair blown forward, arms out straight, both legs thrown forward | Pose direction and revisions by me (hair forward, both legs forward, arms out) |
 | `repo.md` | Claude Code (Anthropic) | Reformatted file listing into a code block so line breaks render | Wrote/edited the file descriptions |
 
 Design decisions (characters, openers, controls, which moves are core) are
