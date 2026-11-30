@@ -154,6 +154,11 @@ load_character :: proc(path: string) -> (c: Character_Data, ok: bool) {
 		free_character(&c)
 		return
 	}
+	if s.jump_squat_frames < 1 || s.short_hop_velocity <= 0 {
+		fmt.eprintln(path, "- jump_squat_frames must be at least 1 and short_hop_velocity above 0 (misspelled key?)")
+		free_character(&c)
+		return
+	}
 	for a, move in c.moves {
 		if attack_total_frames(a) <= 0 {
 			fmt.eprintln(path, "- move", move, "has no frames (missing from the file?)")

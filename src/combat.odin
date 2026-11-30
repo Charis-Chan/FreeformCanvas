@@ -107,7 +107,7 @@ update_shield_health :: proc(f: ^Fighter) {
 		if f.shield_health <= 0 do break_shield(f)
 	case .Shield_Broken:
 		// no refill until they've landed
-	case .Idle, .Walk, .Run, .Airborne, .Dash, .Attack, .Hitstun, .Stunned:
+	case .Idle, .Walk, .Run, .Airborne, .Dash, .Attack, .Hitstun, .Stunned, .Jump_Squat, .Landing:
 		f.shield_health = min(f.shield_health + f.rules.shield_regen_per_tick, f.rules.shield_max)
 	}
 }

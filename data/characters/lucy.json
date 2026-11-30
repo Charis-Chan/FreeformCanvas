@@ -18,6 +18,9 @@
 		"dash_frames": 10,
 		"dash_cooldown": 20,
 		"max_air_dashes": 1,
+		"jump_squat_frames": 4,     // ticks crouching before leaving the ground
+		"short_hop_velocity": 9.2,  // let go of jump during the squat: about half a full jump's height
+		"landing_lag": 3,           // ticks you can't act after landing from a jump
 	},
 
 	// Art frame timing: how many ticks each art frame is shown (60 ticks = 1 second).
@@ -82,7 +85,8 @@
 			"base_knockback": 5,
 			"knockback_growth": 10,
 			"angle": 45,
-			"opener": "None"
+			"opener": "None",
+			"landing_lag": 8
 		},
 		"Up_Aerial":{
 			"startup": 5, 
@@ -93,7 +97,8 @@
 			"base_knockback": 6,
 			"knockback_growth": 9,
 			"angle": 90,
-			"opener": "Stun"
+			"opener": "Stun",
+			"landing_lag": 7
 		},
 		"Down_Aerial":{
 			"startup": 5, 
@@ -104,7 +109,8 @@
 			"base_knockback": 4,
 			"knockback_growth": 10,
 			"angle": -80,
-			"opener": "None"
+			"opener": "None",
+			"landing_lag": 10
 		},
 	},
 }

@@ -25,4 +25,4 @@ Character code names: `lucy` (Stun), `david` (Slow, applied on hit).
 | B1 | P1/P2 tag above each fighter's head, always visible, in player colour | Low | Done Oct 21; debug state label moved under the feet (F2) |
 | B2 | Draw colour art untinted. Mirror matches: light near-white tint on P2 only if playtesting shows it's needed | Lowest | Untinted art done Oct 21; mirror tint not started |
 | B3 | Per-animation sprite files per character, frame timing from character data | Done Oct 21 | `"animations"` block in the character file, F5 reloadable |
-| B4 | Run-turnaround, dash dancing, jump squat + short hop, reverse aerial rush | After collision | Locked in `docs/scope.md` (Oct 19) |
+| B4 | Run-turnaround, dash dancing, jump squat + short hop, reverse aerial rush | After collision | Locked in `docs/scope.md` (Oct 19). Jump squat, short hop and landing lag done Nov 30 (landing shows the jump squat sprite). Run-turnaround, dash dancing and RAR not started |

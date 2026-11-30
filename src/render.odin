@@ -36,6 +36,8 @@ STATE_LABELS := [Fighter_State]cstring {
 	.Attack   = "attack",
 	.Hitstun  = "hitstun",
 	.Stunned  = "stunned",
+	.Jump_Squat    = "jump squat",
+	.Landing       = "landing",
 	.Shield        = "shield",
 	.Shield_Broken = "shield break",
 }
@@ -251,6 +253,7 @@ fighter_anim :: proc(f: Fighter) -> Anim {
 	case .Attack:   return MOVE_ANIMS[f.move]
 	case .Hitstun:  return .Hitstun
 	case .Stunned:  return .Stunned
+	case .Jump_Squat, .Landing: return .Jump_Squat // the same crouch pose for both
 	case .Shield:   return .Shield
 	case .Shield_Broken: return .Hitstun
 	}

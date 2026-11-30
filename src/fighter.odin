@@ -86,6 +86,9 @@ Fighter_Stats :: struct {
 	dash_frames:          int,
 	dash_cooldown:        int, // ticks before you can dash again
 	max_air_dashes:       int, // refreshed on landing
+	jump_squat_frames:    int, // ticks crouching before leaving the ground
+	short_hop_velocity:   f32, // jump speed if jump is let go during the jump squat
+	landing_lag:          int, // ticks you can't act after landing from a jump
 }
 
 Move :: enum {
@@ -119,6 +122,7 @@ Attack_Data :: struct {
 	knockback_growth: f32,
 	angle:			  f32,
 	opener:           Opener,
+	landing_lag:      int, // aerials only: ticks you can't act if you land during it
 }
 
 attack_total_frames :: proc(a: Attack_Data) -> int {
@@ -170,6 +174,8 @@ Fighter_State :: enum {
 	Attack,  // which one is in `move`
 	Hitstun, // knocked back, can't act until hitstun_left runs out
 	Stunned, // frozen in place by a Stun hit until stun_left runs out
+	Jump_Squat,     // crouching before a jump: short hop or full hop decided at the end
+	Landing,        // landing lag: can't act until landing_lag_left runs out
 	Shield,         // holding shield on the ground
 	Shield_Broken,  // shield broke: popped up, no control until landing
 }
@@ -215,6 +221,8 @@ Fighter :: struct {
 	// in use.
 	shield_health:   f32,
 	shieldstun_left: int, // ticks a blocked hit holds the fighter in shield
+
+	landing_lag_left: int, // ticks of landing lag remaining
 
 	// Slow (David's opener), counted in real game ticks, not slowed ones.
 	slow_left:     int, // ticks of slow remaining
@@ -342,9 +350,7 @@ fighter_step :: proc(f: ^Fighter, input: Input, stage: Stage) {
 		} else if .Dash in pressed && f.dash_cooldown == 0 {
 			start_dash(f, input)
 		} else if .Jump in pressed {
-			f.vel.y = -s.jump_velocity
-			f.events += {.Jumped}
-			set_state(f, .Airborne)
+			set_state(f, .Jump_Squat)
 		} else if dir == 0 {
 			f.vel.x = 0
 			set_state(f, .Idle)
@@ -410,15 +416,28 @@ fighter_step :: proc(f: ^Fighter, input: Input, stage: Stage) {
 			set_state(f, .Idle if f.grounded else .Airborne)
 		}
 
+	case .Jump_Squat:
+		// Crouch for a few ticks (keeping any running momentum). Still
+		// holding jump at the end gives a full hop; let go for a short hop.
+		if f.state_frame >= s.jump_squat_frames {
+			f.vel.y = -(s.jump_velocity if .Jump in input else s.short_hop_velocity)
+			f.events += {.Jumped}
+			set_state(f, .Airborne)
+		}
+
+	case .Landing:
+		// No control until the landing lag runs out.
+		f.vel.x = 0
+		f.landing_lag_left -= 1
+		if f.landing_lag_left <= 0 do set_state(f, .Idle)
+
 	case .Shield:
 		// A blocked hit slides you back a little and holds you in shield.
 		f.vel.x = move_toward(f.vel.x, 0, f.rules.knockback_friction)
 		if f.shieldstun_left > 0 {
 			f.shieldstun_left -= 1
 		} else if .Jump in pressed {
-			f.vel.y = -s.jump_velocity // jump out of shield
-			f.events += {.Jumped}
-			set_state(f, .Airborne)
+			set_state(f, .Jump_Squat) // jump out of shield
 		} else if .Shield not_in input {
 			set_state(f, .Idle)
 		}
@@ -441,11 +460,11 @@ fighter_step :: proc(f: ^Fighter, input: Input, stage: Stage) {
 		f.vel.y = min(f.vel.y + s.gravity, s.max_fall_speed)
 	}
 	prev_feet_y := f.pos.y
-	f.pos += f.vel
+	move_against_walls(f, stage)
 	land_on_platforms(f, stage, prev_feet_y, drop_through = .Down in input)
 
 	// Walked off an edge.
-	if !f.grounded && (f.state == .Idle || f.state == .Walk || f.state == .Run) {
+	if !f.grounded && (f.state == .Idle || f.state == .Walk || f.state == .Run || f.state == .Jump_Squat || f.state == .Landing) {
 		set_state(f, .Airborne)
 	}
 
@@ -490,9 +509,49 @@ move_toward :: proc(current, target, step: f32) -> f32 {
 	return max(current - step, target)
 }
 
+// Moves by the fighter's velocity, but solid (non-soft) platforms block it
+// from the sides and from below: it stops against a wall or bumps its head.
+// Moves sideways first, then up/down, so each can be blocked separately.
+// Landing on top is handled by land_on_platforms.
+move_against_walls :: proc(f: ^Fighter, stage: Stage) {
+	half_w := f.character.stats.size.x / 2
+	h := f.character.stats.size.y
+
+	f.pos.x += f.vel.x
+	for p in stage.platforms {
+		if p.soft do continue
+		r := p.rect
+		// Strictly below the top, so standing on the platform isn't a wall.
+		overlaps_y := f.pos.y > r.y && f.pos.y - h < r.y + r.height
+		overlaps_x := f.pos.x + half_w > r.x && f.pos.x - half_w < r.x + r.width
+		if !overlaps_y || !overlaps_x do continue
+		if f.vel.x > 0 {
+			f.pos.x = r.x - half_w // hit its left wall
+		} else if f.vel.x < 0 {
+			f.pos.x = r.x + r.width + half_w // hit its right wall
+		}
+		f.vel.x = 0
+	}
+
+	f.pos.y += f.vel.y
+	if f.vel.y < 0 {
+		for p in stage.platforms {
+			if p.soft do continue
+			r := p.rect
+			overlaps_x := f.pos.x + half_w > r.x && f.pos.x - half_w < r.x + r.width
+			head_inside := f.pos.y - h < r.y + r.height && f.pos.y > r.y + r.height
+			if overlaps_x && head_inside {
+				f.pos.y = r.y + r.height + h // bumped its head on the underside
+				f.vel.y = 0
+			}
+		}
+	}
+}
+
 // Lands the fighter on any platform whose top it crossed this step.
-// Platforms are one-way for now (you can jump up through them and you don't
-// collide with their sides); proper collision is the Oct 26 studio.
+// Soft platforms are one-way (you can jump up through them and drop through
+// them); the solid main platform's sides and underside are handled by
+// move_against_walls.
 land_on_platforms :: proc(f: ^Fighter, stage: Stage, prev_feet_y: f32, drop_through: bool) {
 	was_grounded := f.grounded
 	f.grounded = false
@@ -515,8 +574,15 @@ land_on_platforms :: proc(f: ^Fighter, stage: Stage, prev_feet_y: f32, drop_thro
 	if f.grounded && !was_grounded {
 		f.air_jumps_left = f.character.stats.max_air_jumps
 		f.air_dashes_left = f.character.stats.max_air_dashes
-		// Landing ends a jump or an aerial (landing lag comes later).
-		if f.state == .Airborne || (f.state == .Attack && is_aerial(f.move)) {
+		// Landing ends a jump or an aerial, with landing lag: a short one
+		// after a jump, the move's own after an aerial.
+		lag := -1
+		if f.state == .Airborne do lag = f.character.stats.landing_lag
+		if f.state == .Attack && is_aerial(f.move) do lag = f.character.moves[f.move].landing_lag
+		if lag > 0 {
+			f.landing_lag_left = lag
+			set_state(f, .Landing)
+		} else if lag == 0 {
 			set_state(f, .Idle)
 		}
 	}

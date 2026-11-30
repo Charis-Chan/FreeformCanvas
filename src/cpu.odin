@@ -1,5 +1,6 @@
 package main
 
+import "core:math"
 import "core:math/rand"
 import rl "vendor:raylib"
 
@@ -30,13 +31,18 @@ MAX_REACTION_TICKS :: 60
 Cpu :: struct {
 	state:       Cpu_State,
 	state_ticks: int, // ticks spent in the current state
-	// Buttons it decided last tick (see press).
-	last: Input,
+	// For each button, how many ticks in a row it hasn't been held (see press).
+	released:    [Button]int,
+	min_release: int, // ticks a button must be let go before pressing it again
 	// Where Approach is heading. Chosen on the ground and kept through a
 	// jump (a player commits to a jump the same way), except when it's the
 	// opponent, who is followed every tick.
 	target:        Vec2,
 	target_is_opp: bool,
+
+	// Ticks left to keep holding Jump, so a jump from the ground is a full
+	// hop (letting go during the jump squat would make it a short hop).
+	jump_hold: int,
 
 	// The directions of the current attack (e.g. Up for up air, Right to
 	// face right). Held for the whole attack, so a slowed fighter that skips
@@ -112,10 +118,12 @@ room_ahead :: proc(me: Fighter, stage: Stage, dir: f32) -> f32 {
 	return me.pos.x - main.x
 }
 
-// Adds `button` only if it wasn't held last tick, so the fighter sees a fresh
-// press (fighters react to presses, not to buttons being held).
+// Adds `button` only if it has been let go for long enough, so the fighter
+// sees a fresh press (fighters react to presses, not to buttons being held).
+// A slowed fighter only reads input every other tick, so it needs a longer
+// release, or it never sees the button come up at all.
 press :: proc(cpu: ^Cpu, input: ^Input, button: Button) {
-	if button not_in cpu.last do input^ += {button}
+	if cpu.released[button] >= cpu.min_release do input^ += {button}
 }
 
 // How much higher the fighter can still get from here, with a margin: a
@@ -189,8 +197,15 @@ cpu_update :: proc(cpu: ^Cpu, me, opponent: Fighter, stage: Stage, config: Cpu_C
 	}
 	cpu.tick += 1
 
+	cpu.min_release = int(math.ceil(1 / me.time_scale))
 	input := cpu_think(cpu, me, seen, stage, config)
-	cpu.last = input
+	if cpu.jump_hold > 0 {
+		cpu.jump_hold -= 1
+		input += {.Jump}
+	}
+	for &ticks, button in cpu.released {
+		ticks = 0 if button in input else ticks + 1
+	}
 	cpu.state_ticks += 1
 	return input
 }
@@ -219,6 +234,9 @@ cpu_think :: proc(cpu: ^Cpu, me, opponent: Fighter, stage: Stage, config: Cpu_Co
             // Standing on a platform above it: climb up and fight there instead
             // of up-airing through the platform every time.
             if opponent.grounded && dy < -40 do in_range = false
+            // Just below them in the air with a double jump left: use it to
+            // land on their platform rather than attacking from the edge.
+            if opponent.grounded && dy < 0 && !me.grounded && me.air_jumps_left > 0 do in_range = false
             if in_range {
                 attack := choose_attack(me, dx, dy)
                 cpu.attack_dirs = attack & DIRECTIONS
@@ -238,7 +256,11 @@ cpu_think :: proc(cpu: ^Cpu, me, opponent: Fighter, stage: Stage, config: Cpu_Co
 
             if me.grounded {
                 if ty < -40 && abs(tx) < 150 {
-                    press(cpu, &input, .Jump) // target is above: jump
+                    press(cpu, &input, .Jump) // target is above: jump (a full hop)
+                    if .Jump in input {
+                        // Hold it through the jump squat (longer if slowed).
+                        cpu.jump_hold = int(f32(me.character.stats.jump_squat_frames) / me.time_scale) + 2
+                    }
                 } else if dy > 60 && on_soft_platform(me, stage) {
                     input += {.Down} // opponent is below: drop through
                 } else if abs(dx) > config.dash_distance && me.dash_cooldown == 0 && room_ahead(me, stage, toward) > 200 {
@@ -246,7 +268,7 @@ cpu_think :: proc(cpu: ^Cpu, me, opponent: Fighter, stage: Stage, config: Cpu_Co
                 }
             } else if me.air_jumps_left > 0 {
                 // Double jump once it starts falling, if still below the target.
-                if me.vel.y > 0 && ty < -40 {
+                if me.vel.y > 0 && ty < -10 {
                     press(cpu, &input, .Jump)
                 }
             }

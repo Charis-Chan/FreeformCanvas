@@ -28,7 +28,7 @@ screen. **Esc** closes the game.
 |---|---|---|
 | Move left / right | A / D | Left / Right arrow |
 | Aim up / down | W / S | Up / Down arrow |
-| Jump (press again in the air to double jump) | Space | Right Shift |
+| Jump (tap for a short hop, hold for a full jump; press again in the air to double jump) | Space | Right Shift |
 | Dash | Left Shift | Right Ctrl |
 | Attack | P | , (comma) |
 | Special | O | M |
@@ -39,12 +39,21 @@ screen. **Esc** closes the game.
 
 - **Walk:** hold left or right.
 - **Run:** tap left or right twice quickly, then hold.
-- **Jump:** one jump from the ground, plus one double jump in the air.
+- **Jump:** one jump from the ground, plus one double jump in the air. You
+  crouch for a moment before leaving the ground: **tap** jump for a short hop
+  (about half height, good for hitting standing opponents with aerials), or
+  **hold** it for a full jump.
+- **Landing lag:** after landing you can't act for a moment. It's short after
+  a jump, and longer if you land in the middle of an aerial.
 - **Double jump to recover:** holding left or right as you double jump sends
   you that way at full speed straight away. Use it (and your air dash) to get
   back to the stage after being knocked off.
 - **Drop through a platform:** hold down while standing on one of the thin
   platforms. The big main platform is solid.
+- **Walls:** the big main platform is solid all round: you can't go through
+  its sides or jump up through it from underneath. If you're knocked off
+  below its top, double jump up along the wall to get back on. The thin
+  platforms can be jumped up through.
 - **Dash:** dashes in the direction you're holding, or the way you're facing
   if you hold nothing. Works on the ground and once per jump in the air.
 - **No turning in the air:** once you leave the ground you keep facing the
@@ -64,7 +73,8 @@ screen. **Esc** closes the game.
   turn around (and flip your momentum). This is the only way to turn in the
   air.
 - **Landing cancels aerials:** if you land before an aerial's hit comes out,
-  the attack is cancelled. Time your aerials.
+  the attack is cancelled, and you get that aerial's landing lag. Time your
+  aerials (short hops help).
 
 ## Shield
 
@@ -101,7 +111,6 @@ again for 3 seconds after it ends.
 
 These are planned (see `docs/scope.md`) but not built:
 
-- Short hop (a lower jump by tapping jump) and landing lag
 - Combo scaling (shorter hitstun on long combos)
 
 ## Debug keys

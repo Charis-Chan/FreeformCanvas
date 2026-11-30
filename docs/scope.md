@@ -26,7 +26,7 @@ moving out. Stretch is only touched after Core is done and CP6 has passed.
 | Cancels | Attack → attack, attack → dash |
 | Anti-infinite | Combo scaling (decreased hitstun for consecutive hits, providing an end to combos) + attack decay (using same attack repeatedly within a short window has decreased damage) |
 | Defense | Shield (Rivals-style): ground only, cracks as it blocks hits and as it's held (breaks after about 4 s of holding), breaking pops you up with no control until you land; jump out of shield; blocked hits apply no Stun or Slow |
-| Content | 1 stage |
+| Content | 1 stage (main platform solid on its sides and underside; thin platforms one-way) |
 | Modes | Versus (local), vs CPU |
 | AI | CPU opponent (state machine; steering + recovery to stage) |
 
@@ -84,3 +84,4 @@ moving out. Stretch is only touched after Core is done and CP6 has passed.
 - Oct 28: Added landing lag to Core, built with jump squat + short hop. Nothing removed: small, and it makes aerial timing matter, which fits landing cancelling aerials during startup.
 - Nov 25: Added a grounded backdash to Stretch (requested by the art chat, which is drawing a `dash_back` sprite for it).
 - Nov 30: Shield designed Rivals-style (cracks instead of shrinking; a break pops you up until you land). P2's attack keys moved one key left (M , .) to make room for Shield on /; P1 shields with [.
+- Nov 30: Main platform made solid on its sides and underside (fighters stop against it instead of passing through). Thin platforms stay one-way. No wall bounce.
