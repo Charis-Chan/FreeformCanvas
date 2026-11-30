@@ -14,6 +14,7 @@ Button :: enum {
 	Attack,  // jab on the ground, aerial in the air
 	Special,
 	Strong,
+	Shield,
 }
 
 // The set of buttons held this tick. A fighter only ever sees this, never the
@@ -34,6 +35,7 @@ P1_BINDINGS := Key_Bindings {
 	.Attack  = .P,
 	.Special = .O,
 	.Strong  = .I,
+	.Shield  = .LEFT_BRACKET,
 }
 
 // Player 2 is a stand-in until the CPU opponent (CP4) takes this slot.
@@ -45,9 +47,10 @@ P2_BINDINGS := Key_Bindings {
 	.Down    = .DOWN,
 	.Jump    = .RIGHT_SHIFT,
 	.Dash    = .RIGHT_CONTROL,
-	.Attack  = .PERIOD,
-	.Special = .COMMA,
-	.Strong  = .SLASH,
+	.Attack  = .COMMA,
+	.Special = .M,
+	.Strong  = .PERIOD,
+	.Shield  = .SLASH,
 }
 
 // Reads which buttons are *held*. "Just pressed" is worked out per fighter
@@ -167,6 +170,8 @@ Fighter_State :: enum {
 	Attack,  // which one is in `move`
 	Hitstun, // knocked back, can't act until hitstun_left runs out
 	Stunned, // frozen in place by a Stun hit until stun_left runs out
+	Shield,         // holding shield on the ground
+	Shield_Broken,  // shield broke: popped up, no control until landing
 }
 
 Fighter :: struct {
@@ -205,6 +210,12 @@ Fighter :: struct {
 	stun_cooldown:    int,  // ticks until this fighter can be stunned again
 	free_ticks:       int,  // ticks since last in hitstun or stun (ends a combo)
 
+	// Shield. Hits on it take health off instead of hurting the fighter; at
+	// 0 it breaks. It cracks visibly as it gets low, and refills while not
+	// in use.
+	shield_health:   f32,
+	shieldstun_left: int, // ticks a blocked hit holds the fighter in shield
+
 	// Slow (David's opener), counted in real game ticks, not slowed ones.
 	slow_left:     int, // ticks of slow remaining
 	slow_cooldown: int, // ticks until this fighter can be slowed again
@@ -233,6 +244,8 @@ Fighter :: struct {
 Fighter_Event :: enum {
 	Jumped,
 	Hit,
+	Blocked,      // this fighter blocked a hit with its shield
+	Shield_Break, // this fighter's shield broke
 	KO,
 }
 
@@ -264,6 +277,8 @@ fighter_respawn :: proc(f: ^Fighter, spawn: Vec2) {
 	f.slow_left = 0
 	f.slow_cooldown = 0
 	f.time_scale = 1
+	f.shield_health = f.rules.shield_max
+	f.shieldstun_left = 0
 	set_state(f, .Airborne)
 }
 
@@ -277,6 +292,7 @@ set_state :: proc(f: ^Fighter, state: Fighter_State) {
 // Called once per game tick. Runs 0, 1 or more steps depending on time_scale.
 fighter_update :: proc(f: ^Fighter, input: Input, stage: Stage) {
 	update_opener_timers(f)
+	update_shield_health(f)
 	f.held_since_step += input - DIRECTIONS
 	f.time_accum += f.time_scale
 	for f.time_accum >= 1 {
@@ -318,7 +334,10 @@ fighter_step :: proc(f: ^Fighter, input: Input, stage: Stage) {
 		if dir != 0 do f.facing = dir
 		keep_running := f.state == .Run && dir == was_facing
 
-		if try_start_attack(f, pressed, input) {
+		if .Shield in input && f.shield_health > 0 {
+			f.vel.x = 0
+			set_state(f, .Shield)
+		} else if try_start_attack(f, pressed, input) {
 			// attack started
 		} else if .Dash in pressed && f.dash_cooldown == 0 {
 			start_dash(f, input)
@@ -390,6 +409,24 @@ fighter_step :: proc(f: ^Fighter, input: Input, stage: Stage) {
 		if f.hitstun_left <= 0{
 			set_state(f, .Idle if f.grounded else .Airborne)
 		}
+
+	case .Shield:
+		// A blocked hit slides you back a little and holds you in shield.
+		f.vel.x = move_toward(f.vel.x, 0, f.rules.knockback_friction)
+		if f.shieldstun_left > 0 {
+			f.shieldstun_left -= 1
+		} else if .Jump in pressed {
+			f.vel.y = -s.jump_velocity // jump out of shield
+			f.events += {.Jumped}
+			set_state(f, .Airborne)
+		} else if .Shield not_in input {
+			set_state(f, .Idle)
+		}
+		if !f.grounded do set_state(f, .Airborne) // pushed off an edge
+
+	case .Shield_Broken:
+		// Popped up with no control; you can act again once you land.
+		if f.grounded && f.state_frame > 0 do set_state(f, .Idle)
 
 	case .Stunned:
 		// Frozen exactly where it was hit: no movement, no gravity.

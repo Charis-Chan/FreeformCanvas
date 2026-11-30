@@ -30,9 +30,10 @@ screen. **Esc** closes the game.
 | Aim up / down | W / S | Up / Down arrow |
 | Jump (press again in the air to double jump) | Space | Right Shift |
 | Dash | Left Shift | Right Ctrl |
-| Attack | P | . (period) |
-| Special | O | , (comma) |
-| Strong | I | / (slash) |
+| Attack | P | , (comma) |
+| Special | O | M |
+| Strong | I | . (period) |
+| Shield (hold, on the ground) | [ | / (slash) |
 
 ## Moving
 
@@ -65,6 +66,19 @@ screen. **Esc** closes the game.
 - **Landing cancels aerials:** if you land before an aerial's hit comes out,
   the attack is cancelled. Time your aerials.
 
+## Shield
+
+- **Hold Shield on the ground** to put up a bubble. You can't move while
+  shielding.
+- **Hits on your shield** do no damage, no knockback, and no Stun or Slow.
+  They push you back a little and hold you in shield for a moment.
+- **Your shield cracks** as it blocks hits and the longer you hold it, and
+  refills while you're not using it. Hold a full shield for about 4 seconds
+  and it breaks by itself, so you can't just hold it forever.
+- **If it breaks**, you're popped straight up and can't do anything until
+  you land.
+- **Jump** while shielding to jump straight out of it.
+
 ## The characters
 
 | | Lucy | David |
@@ -87,7 +101,6 @@ again for 3 seconds after it ends.
 
 These are planned (see `docs/scope.md`) but not built:
 
-- Shield
 - Short hop (a lower jump by tapping jump) and landing lag
 - Combo scaling (shorter hitstun on long combos)
 

@@ -25,7 +25,7 @@ moving out. Stretch is only touched after Core is done and CP6 has passed.
 | Combo openers | Stun (with stun decay + cooldown), Slow (timer + cooldown) |
 | Cancels | Attack → attack, attack → dash |
 | Anti-infinite | Combo scaling (decreased hitstun for consecutive hits, providing an end to combos) + attack decay (using same attack repeatedly within a short window has decreased damage) |
-| Defense | Shield |
+| Defense | Shield (Rivals-style): ground only, cracks as it blocks hits and as it's held (breaks after about 4 s of holding), breaking pops you up with no control until you land; jump out of shield; blocked hits apply no Stun or Slow |
 | Content | 1 stage |
 | Modes | Versus (local), vs CPU |
 | AI | CPU opponent (state machine; steering + recovery to stage) |
@@ -67,9 +67,10 @@ moving out. Stretch is only touched after Core is done and CP6 has passed.
 | Run | Double-tap A or D | Double-tap Left or Right |
 | Jump (tap = short hop, hold = full hop) | Space | Right Shift |
 | Dash (held direction, else facing; doesn't turn you in the air) | Left Shift | Right Ctrl |
-| Attack (jab on ground; in air: up aerial if holding up, down aerial if holding down, else forward aerial) | P | . (period) |
-| Special (hold the opposite direction right after pressing to B-reverse) | O | , (comma) |
-| Strong (aerial in the air) | I | / (slash) |
+| Attack (jab on ground; in air: up aerial if holding up, down aerial if holding down, else forward aerial) | P | , (comma) |
+| Special (hold the opposite direction right after pressing to B-reverse) | O | M |
+| Strong (aerial in the air) | I | . (period) |
+| Shield (hold, ground only; jump to jump out of it) | [ | / (slash) |
 | Menus: confirm | Enter | Enter |
 | Debug: toggle Slow on P2 | F1 | — |
 
@@ -82,3 +83,4 @@ moving out. Stretch is only touched after Core is done and CP6 has passed.
 - Oct 27: Added ground bounce to Core (gives down aerial an on-stage combo use). Nothing removed: small, and part of how knockback meets the stage. Raises the priority of combo scaling, since low-% bounce loops are the main infinite risk.
 - Oct 28: Added landing lag to Core, built with jump squat + short hop. Nothing removed: small, and it makes aerial timing matter, which fits landing cancelling aerials during startup.
 - Nov 25: Added a grounded backdash to Stretch (requested by the art chat, which is drawing a `dash_back` sprite for it).
+- Nov 30: Shield designed Rivals-style (cracks instead of shrinking; a break pops you up until you land). P2's attack keys moved one key left (M , .) to make room for Shield on /; P1 shields with [.

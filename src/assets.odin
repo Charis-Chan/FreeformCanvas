@@ -215,7 +215,7 @@ assets_unload :: proc(a: ^Assets) {
 play_fighter_sounds :: proc(game: ^Game, assets: Assets) {
 	for &f in game.fighters {
 		if .Jumped in f.events do play_sound(assets, .Jump)
-		if .Hit in f.events do play_sound(assets, .Hit)
+		if .Hit in f.events || .Blocked in f.events || .Shield_Break in f.events do play_sound(assets, .Hit)
 		if .KO in f.events do play_sound(assets, .KO)
 		f.events = {}
 	}

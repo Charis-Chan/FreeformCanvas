@@ -11,6 +11,17 @@
 	"stun_cooldown_ticks": 60, // after the last allowed stun, how long until stun works again
 	"combo_reset_ticks": 30,   // a combo ends once the victim has been free this long
 
+	// Shield. Health is measured in damage: a 12% hit takes 12 off.
+	"shield_max": 50,
+	"shield_regen_per_tick": 0.15,    // refills from empty in about 5.5 s while not shielding
+	"shield_hold_drain_per_tick": 0.21, // just holding it breaks a full shield in about 4 s (50 / 0.21 / 60)
+	"shield_damage_multiplier": 1,
+	"shieldstun_base": 4,             // a blocked hit holds you in shield for 4 ticks...
+	"shieldstun_per_damage": 0.5,     // ...plus half a tick per point of damage
+	"shield_pushback": 4,             // blocked hits slide you back a little
+	"shield_break_pop": 16,           // a break pops you straight up this fast
+	"shield_after_break": 0.5,        // the shield comes back half full after a break
+
 	// Slow (David's opener)
 	"slow_scale": 0.5,          // victim's speed while slowed (0.5 = half speed)
 	"slow_ticks": 300,          // how long Slow lasts (5 s)

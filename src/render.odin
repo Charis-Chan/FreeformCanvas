@@ -36,6 +36,8 @@ STATE_LABELS := [Fighter_State]cstring {
 	.Attack   = "attack",
 	.Hitstun  = "hitstun",
 	.Stunned  = "stunned",
+	.Shield        = "shield",
+	.Shield_Broken = "shield break",
 }
 
 MOVE_LABELS := [Move]cstring {
@@ -147,6 +149,8 @@ draw_match :: proc(game: Game, assets: Assets) {
 		draw_text(assets, rl.TextFormat("%.0f%%   stocks: %d", f.damage, f.stocks), x, 640, 22, rl.RAYWHITE)
 		if f.state == .Stunned {
 			draw_text(assets, "STUNNED", x, 670, 18, rl.YELLOW)
+		} else if f.state == .Shield_Broken {
+			draw_text(assets, "SHIELD BROKEN", x, 670, 18, rl.ORANGE)
 		} else if f.slow_left > 0 {
 			draw_text(assets, rl.TextFormat("SLOWED %.1fs", f32(f.slow_left) / TICK_RATE), x, 670, 18, rl.SKYBLUE)
 		}
@@ -190,6 +194,8 @@ draw_fighter :: proc(f: Fighter, player: int, assets: Assets, show_boxes: bool) 
 		rl.DrawRectangleLinesEx(body, 3, rl.RAYWHITE)
 	}
 
+	if f.state == .Shield do draw_shield(f, color)
+
 	// P1 / P2 tag above the head, always on.
 	tag := rl.TextFormat("P%d", player + 1)
 	tag_width := rl.MeasureTextEx(assets.font, tag, 22, TEXT_SPACING).x
@@ -205,6 +211,35 @@ draw_fighter :: proc(f: Fighter, player: int, assets: Assets, show_boxes: bool) 
 	}
 }
 
+// Crack lines for the shield bubble, as offsets from its centre in
+// fractions of its radius. A weaker shield shows more of them.
+SHIELD_CRACKS := [3][4]Vec2 {
+	{{-0.15, -0.95}, {0.05, -0.55}, {-0.1, -0.25}, {0.15, 0.05}},
+	{{0.9, -0.35}, {0.5, -0.15}, {0.6, 0.15}, {0.25, 0.3}},
+	{{-0.85, 0.45}, {-0.45, 0.3}, {-0.5, 0.65}, {-0.15, 0.6}},
+}
+
+// A bubble around the fighter in their colour, cracking as it weakens.
+draw_shield :: proc(f: Fighter, color: rl.Color) {
+	body := fighter_body(f)
+	center := Vec2{body.x + body.width / 2, body.y + body.height / 2}
+	radius := body.height * 0.62
+	rl.DrawCircleV(center, radius, {color.r, color.g, color.b, 70})
+	rl.DrawCircleLinesV(center, radius, {color.r, color.g, color.b, 220})
+
+	health := f.shield_health / f.rules.shield_max
+	cracks := 0
+	if health < 0.75 do cracks = 1
+	if health < 0.5 do cracks = 2
+	if health < 0.25 do cracks = 3
+	for i in 0 ..< cracks {
+		points := SHIELD_CRACKS[i]
+		for j in 0 ..< len(points) - 1 {
+			rl.DrawLineEx(center + points[j] * radius, center + points[j + 1] * radius, 2, rl.RAYWHITE)
+		}
+	}
+}
+
 // Which animation a fighter's current state shows.
 fighter_anim :: proc(f: Fighter) -> Anim {
 	switch f.state {
@@ -216,6 +251,8 @@ fighter_anim :: proc(f: Fighter) -> Anim {
 	case .Attack:   return MOVE_ANIMS[f.move]
 	case .Hitstun:  return .Hitstun
 	case .Stunned:  return .Stunned
+	case .Shield:   return .Shield
+	case .Shield_Broken: return .Hitstun
 	}
 	return .Idle
 }

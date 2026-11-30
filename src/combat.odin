@@ -24,6 +24,11 @@ apply_hit :: proc(attacker, victim: ^Fighter) {
 	rules := attacker.rules
 	attacker.hit_landed = true // each attack hits once
 
+	if victim.state == .Shield {
+		block_hit(attacker^, victim, a)
+		return
+	}
+
 	victim.damage += a.damage
 
 	// Knockback grows with the victim's damage (counted after this hit).
@@ -65,6 +70,46 @@ apply_hit :: proc(attacker, victim: ^Fighter) {
 	}
 
 	victim.events += {.Hit}
+}
+
+// A hit on a shield: no damage, no knockback, no Stun or Slow. The shield
+// loses health instead, and the defender slides back and is held in shield
+// for a moment. At 0 the shield breaks and pops the defender up.
+block_hit :: proc(attacker: Fighter, victim: ^Fighter, a: Attack_Data) {
+	rules := victim.rules
+	victim.shield_health -= a.damage * rules.shield_damage_multiplier
+	if victim.shield_health <= 0 {
+		break_shield(victim)
+		return
+	}
+	away: f32 = 1 if victim.pos.x >= attacker.pos.x else -1
+	victim.vel.x = away * rules.shield_pushback
+	victim.shieldstun_left = int(rules.shieldstun_base + a.damage * rules.shieldstun_per_damage)
+	victim.events += {.Blocked}
+}
+
+// The shield is out of health (from hits, or from being held too long):
+// pop the fighter straight up with no control until they land.
+break_shield :: proc(f: ^Fighter) {
+	f.shield_health = f.rules.shield_max * f.rules.shield_after_break
+	f.vel = {0, -f.rules.shield_break_pop}
+	set_state(f, .Shield_Broken)
+	f.events += {.Shield_Break}
+}
+
+// Once per game tick. Holding shield wears it down, so it can't be held
+// forever: it cracks as it goes and breaks when it runs out. It refills
+// while not in use.
+update_shield_health :: proc(f: ^Fighter) {
+	switch f.state {
+	case .Shield:
+		f.shield_health -= f.rules.shield_hold_drain_per_tick
+		if f.shield_health <= 0 do break_shield(f)
+	case .Shield_Broken:
+		// no refill until they've landed
+	case .Idle, .Walk, .Run, .Airborne, .Dash, .Attack, .Hitstun, .Stunned:
+		f.shield_health = min(f.shield_health + f.rules.shield_regen_per_tick, f.rules.shield_max)
+	}
 }
 
 // Stun only works up to stun_max_per_combo times in one combo, and not

@@ -35,6 +35,17 @@ Rules :: struct {
 	stun_cooldown_ticks: int, // after the last allowed stun, how long until stun works again
 	combo_reset_ticks:   int, // a combo ends after the victim is free this long
 
+	// Shield
+	shield_max:               f32, // shield health when full (in damage blocked)
+	shield_regen_per_tick:    f32, // health regained per tick while not shielding
+	shield_hold_drain_per_tick: f32, // health lost per tick just from holding shield
+	shield_damage_multiplier: f32, // shield health lost per point of blocked damage
+	shieldstun_base:          f32, // ticks held in shield by any blocked hit...
+	shieldstun_per_damage:    f32, // ...plus this many per point of damage
+	shield_pushback:          f32, // sideways speed a blocked hit pushes the defender back
+	shield_break_pop:         f32, // upward speed when the shield breaks
+	shield_after_break:       f32, // fraction of shield_max it comes back with after breaking
+
 	// Slow (David's opener)
 	slow_scale:          f32, // victim's speed while slowed (0.5 = half speed)
 	slow_ticks:          int, // how long Slow lasts
@@ -102,6 +113,14 @@ load_rules :: proc(path: string) -> (rules: Rules, ok: bool) {
 	}
 	if rules.stun_ticks <= 0 || rules.stun_max_per_combo <= 0 || rules.combo_reset_ticks <= 0 || rules.slow_ticks <= 0 {
 		fmt.eprintln(path, "- stun_ticks, stun_max_per_combo, combo_reset_ticks and slow_ticks must be above 0 (misspelled key?)")
+		return
+	}
+	if rules.shield_max <= 0 || rules.shield_regen_per_tick <= 0 || rules.shield_hold_drain_per_tick <= 0 || rules.shield_damage_multiplier <= 0 || rules.shield_break_pop <= 0 {
+		fmt.eprintln(path, "- shield_max, shield_regen_per_tick, shield_hold_drain_per_tick, shield_damage_multiplier and shield_break_pop must be above 0 (misspelled key?)")
+		return
+	}
+	if rules.shield_after_break <= 0 || rules.shield_after_break > 1 {
+		fmt.eprintln(path, "- shield_after_break must be above 0 and at most 1 (misspelled key?)")
 		return
 	}
 	if rules.slow_scale <= 0 || rules.slow_scale > 1 {
