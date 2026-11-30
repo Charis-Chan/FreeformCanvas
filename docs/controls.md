@@ -107,11 +107,15 @@ stuns per combo, then stun can't be used for a moment.
 their tag shows the time left). It can't be refreshed, and can't be applied
 again for 3 seconds after it ends.
 
-## Not in the game yet
+## Combos
 
-These are planned (see `docs/scope.md`) but not built:
+A combo is every hit you land while your opponent is in hitstun or stunned.
+It ends the moment they can act again. To stop combos going on forever:
 
-- Combo scaling (shorter hitstun on long combos)
+- **Combo scaling:** each hit after the first in a combo gives 10% less
+  hitstun, down to 40%, so long combos get harder to keep going.
+- **Attack decay:** landing the same move again within 3 seconds does 15% less
+  damage each time, down to half. Mix up your moves to do full damage.
 
 ## Debug keys
 
@@ -119,5 +123,5 @@ For testing, not part of the final game.
 
 | Key | What it does |
 |---|---|
-| F2 | Show / hide hitboxes and body boxes (on by default). In VS CPU it also shows the CPU's current state above its head. |
+| F2 | Show / hide hitboxes and body boxes (on by default). In VS CPU it also shows the CPU's current state above its head. Also shows each player's combo (hits and hitstun %) and attack decay on their side of the screen. |
 | F5 | Reload all data files (character stats, moves, stage, rules, CPU) without restarting |

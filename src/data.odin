@@ -33,7 +33,13 @@ Rules :: struct {
 	stun_ticks:          int, // how long a stun hit freezes the victim
 	stun_max_per_combo:  int, // stun hits allowed in one combo
 	stun_cooldown_ticks: int, // after the last allowed stun, how long until stun works again
-	combo_reset_ticks:   int, // a combo ends after the victim is free this long
+
+	// Anti-infinite
+	combo_hitstun_decay: f32, // each hit after the first in a combo has this much less hitstun (0.1 = 10%)
+	combo_hitstun_min:   f32, // hitstun never scales below this (0.4 = 40%)
+	decay_window_ticks:  int, // landing the same move again within this many ticks decays it
+	decay_per_repeat:    f32, // damage lost per repeat (0.15 = 15%)
+	decay_min:           f32, // damage never decays below this (0.5 = 50%)
 
 	// Shield
 	shield_max:               f32, // shield health when full (in damage blocked)
@@ -111,8 +117,8 @@ load_rules :: proc(path: string) -> (rules: Rules, ok: bool) {
 		fmt.eprintln(path, "- hitstun_per_knockback and knockback must be above 0 (misspelled key?)")
 		return
 	}
-	if rules.stun_ticks <= 0 || rules.stun_max_per_combo <= 0 || rules.combo_reset_ticks <= 0 || rules.slow_ticks <= 0 {
-		fmt.eprintln(path, "- stun_ticks, stun_max_per_combo, combo_reset_ticks and slow_ticks must be above 0 (misspelled key?)")
+	if rules.stun_ticks <= 0 || rules.stun_max_per_combo <= 0 || rules.slow_ticks <= 0 {
+		fmt.eprintln(path, "- stun_ticks, stun_max_per_combo and slow_ticks must be above 0 (misspelled key?)")
 		return
 	}
 	if rules.shield_max <= 0 || rules.shield_regen_per_tick <= 0 || rules.shield_hold_drain_per_tick <= 0 || rules.shield_damage_multiplier <= 0 || rules.shield_break_pop <= 0 {
@@ -121,6 +127,10 @@ load_rules :: proc(path: string) -> (rules: Rules, ok: bool) {
 	}
 	if rules.shield_after_break <= 0 || rules.shield_after_break > 1 {
 		fmt.eprintln(path, "- shield_after_break must be above 0 and at most 1 (misspelled key?)")
+		return
+	}
+	if rules.combo_hitstun_min <= 0 || rules.combo_hitstun_min > 1 || rules.decay_min <= 0 || rules.decay_min > 1 || rules.decay_window_ticks <= 0 {
+		fmt.eprintln(path, "- combo_hitstun_min and decay_min must be above 0 and at most 1, decay_window_ticks above 0 (misspelled key?)")
 		return
 	}
 	if rules.slow_scale <= 0 || rules.slow_scale > 1 {

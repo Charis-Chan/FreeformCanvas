@@ -9,7 +9,14 @@
 	"stun_ticks": 60,          // how long a stun hit freezes the victim
 	"stun_max_per_combo": 5,   // stun hits allowed in one combo
 	"stun_cooldown_ticks": 60, // after the last allowed stun, how long until stun works again
-	"combo_reset_ticks": 30,   // a combo ends once the victim has been free this long
+
+	// Anti-infinite. A combo is every hit landed while the victim is in
+	// hitstun or stunned; it ends the moment they can act.
+	"combo_hitstun_decay": 0.1, // each hit after the first in a combo: 10% less hitstun...
+	"combo_hitstun_min": 0.4,   // ...but never below 40%
+	"decay_window_ticks": 180,  // landing the same move again within 3 s...
+	"decay_per_repeat": 0.15,   // ...does 15% less damage each time...
+	"decay_min": 0.5,           // ...but never below 50%
 
 	// Shield. Health is measured in damage: a 12% hit takes 12 off.
 	"shield_max": 50,

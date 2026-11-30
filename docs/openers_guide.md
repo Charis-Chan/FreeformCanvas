@@ -4,6 +4,11 @@ Lucy's moves marked `"opener": "Stun"` freeze the opponent. David's moves
 marked `"opener": "Slow"` put the opponent in slow motion. This is the code
 that makes them happen on hit.
 
+**Note (Nov 30):** combos were later redefined as every hit landed while the
+victim is in hitstun or stunned, ending the moment they can act.
+`combo_reset_ticks` and `free_ticks` below were removed then; see
+`in_combo` in `combat.odin`.
+
 **Claude Code wrote this code directly into the repo (Nov 26).** The parts
 below explain each change, in an order where the game builds after every
 part.

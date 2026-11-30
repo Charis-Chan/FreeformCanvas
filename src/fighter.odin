@@ -214,7 +214,15 @@ Fighter :: struct {
 	stun_knockback:   f32,  // knockback of the last hit taken while stunned
 	stuns_this_combo: int,  // stun hits taken in the current combo
 	stun_cooldown:    int,  // ticks until this fighter can be stunned again
-	free_ticks:       int,  // ticks since last in hitstun or stun (ends a combo)
+
+	// Combos (see in_combo): hits taken in the current combo, for scaling.
+	combo_hits: int,
+
+	// Attack decay, on the attacker: the move last landed, how many times
+	// in a row, and ticks left before that stops counting.
+	decay_move:  Move,
+	decay_count: int,
+	decay_ticks: int,
 
 	// Shield. Hits on it take health off instead of hurting the fighter; at
 	// 0 it breaks. It cracks visibly as it gets low, and refills while not
@@ -281,6 +289,9 @@ fighter_respawn :: proc(f: ^Fighter, spawn: Vec2) {
 	// A new stock starts with no openers on it.
 	f.stun_left = 0
 	f.stuns_this_combo = 0
+	f.combo_hits = 0
+	f.decay_count = 0
+	f.decay_ticks = 0
 	f.stun_cooldown = 0
 	f.slow_left = 0
 	f.slow_cooldown = 0

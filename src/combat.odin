@@ -29,7 +29,15 @@ apply_hit :: proc(attacker, victim: ^Fighter) {
 		return
 	}
 
-	victim.damage += a.damage
+	// A combo is every hit landed while the victim is in hitstun or stunned;
+	// a hit on a victim who could act starts a new one.
+	if !in_combo(victim^) {
+		victim.combo_hits = 0
+		victim.stuns_this_combo = 0
+	}
+	victim.combo_hits += 1
+
+	victim.damage += a.damage * decay_multiplier(attacker)
 
 	// Knockback grows with the victim's damage (counted after this hit).
 	// knockback_growth is the extra speed added per 100%.
@@ -60,7 +68,7 @@ apply_hit :: proc(attacker, victim: ^Fighter) {
 		set_state(victim, .Stunned)
 	} else {
 		victim.vel = direction * knockback
-		victim.hitstun_left = int(knockback * rules.hitstun_per_knockback)
+		victim.hitstun_left = combo_hitstun(victim^, knockback)
 		set_state(victim, .Hitstun)
 	}
 
@@ -126,8 +134,40 @@ launch_after_stun :: proc(f: ^Fighter) {
 		direction = f.stun_dir_total / length
 	}
 	f.vel = direction * f.stun_knockback
-	f.hitstun_left = int(f.stun_knockback * f.rules.hitstun_per_knockback)
+	f.hitstun_left = combo_hitstun(f^, f.stun_knockback)
 	set_state(f, .Hitstun)
+}
+
+// In hitstun or stunned: hits on this fighter are part of a combo.
+in_combo :: proc(f: Fighter) -> bool {
+	return f.state == .Hitstun || f.state == .Stunned
+}
+
+// Combo scaling: each hit after the first in a combo gives less hitstun
+// (combo_hitstun_decay less per hit, down to combo_hitstun_min), so long
+// combos get harder to keep going and eventually end.
+combo_hitstun_scale :: proc(f: Fighter) -> f32 {
+	return max(f.rules.combo_hitstun_min, 1 - f.rules.combo_hitstun_decay * f32(f.combo_hits - 1))
+}
+
+combo_hitstun :: proc(f: Fighter, knockback: f32) -> int {
+	return int(knockback * f.rules.hitstun_per_knockback * combo_hitstun_scale(f))
+}
+
+// Attack decay: landing the same move again within decay_window_ticks of
+// the last time does decay_per_repeat less damage each time (down to
+// decay_min). Landing a different move, or waiting out the window, resets
+// it. Returns this hit's damage multiplier.
+decay_multiplier :: proc(attacker: ^Fighter) -> f32 {
+	rules := attacker.rules
+	if attacker.move == attacker.decay_move && attacker.decay_ticks > 0 {
+		attacker.decay_count += 1
+	} else {
+		attacker.decay_move = attacker.move
+		attacker.decay_count = 0
+	}
+	attacker.decay_ticks = rules.decay_window_ticks
+	return max(rules.decay_min, 1 - rules.decay_per_repeat * f32(attacker.decay_count))
 }
 
 // Called once per game tick (real time, even for a slowed fighter).
@@ -143,14 +183,8 @@ update_opener_timers :: proc(f: ^Fighter) {
 		f.slow_cooldown -= 1
 	}
 
-	// A combo ends once the fighter has been free for combo_reset_ticks.
-	in_combo := f.state == .Hitstun || f.state == .Stunned
-	if in_combo {
-		f.free_ticks = 0
-	} else {
-		f.free_ticks += 1
-		if f.free_ticks >= f.rules.combo_reset_ticks do f.stuns_this_combo = 0
-	}
+	// The attack decay window runs out.
+	if f.decay_ticks > 0 do f.decay_ticks -= 1
 	// The stun cooldown starts once the last stun is over.
 	if f.stun_cooldown > 0 && f.state != .Stunned do f.stun_cooldown -= 1
 }

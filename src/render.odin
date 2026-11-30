@@ -141,6 +141,29 @@ draw_match :: proc(game: Game, assets: Assets) {
 		draw_text(assets, label, f.pos.x - width / 2, fighter_body(f).y - 52, 18, rl.YELLOW)
 	}
 
+	// Tuning info (with F2): each player's combo on their own side (P1 left,
+	// P2 right), and how much their last move has decayed.
+	if game.show_boxes do for attacker, i in game.fighters {
+		victim := game.fighters[1 - i]
+		lines: [2]cstring
+		if in_combo(victim) && victim.combo_hits >= 2 {
+			lines[0] = rl.TextFormat("%d HITS", victim.combo_hits)
+		}
+		if attacker.decay_ticks > 0 && attacker.decay_count > 0 {
+			lines[1] = rl.TextFormat("%s damage %.0f%%", MOVE_LABELS[attacker.decay_move], 100 * max(attacker.rules.decay_min, 1 - attacker.rules.decay_per_repeat * f32(attacker.decay_count)))
+		}
+		if lines[0] != nil {
+			lines[0] = rl.TextFormat("%s  hitstun %.0f%%", lines[0], 100 * combo_hitstun_scale(victim))
+		}
+		for line, row in lines {
+			if line == nil do continue
+			size: f32 = 24 if row == 0 else 18
+			width := rl.MeasureTextEx(assets.font, line, size, TEXT_SPACING).x
+			x: f32 = 40 if i == 0 else SCREEN_WIDTH - 40 - width
+			draw_text(assets, line, x, 260 + f32(row) * 30, size, PLAYER_COLORS[i])
+		}
+	}
+
 	// HUD, on dark panels so it reads on the grey background.
 	for f, i in game.fighters {
 		x := f32(40 + i * 900)

@@ -85,3 +85,4 @@ moving out. Stretch is only touched after Core is done and CP6 has passed.
 - Nov 25: Added a grounded backdash to Stretch (requested by the art chat, which is drawing a `dash_back` sprite for it).
 - Nov 30: Shield designed Rivals-style (cracks instead of shrinking; a break pops you up until you land). P2's attack keys moved one key left (M , .) to make room for Shield on /; P1 shields with [.
 - Nov 30: Main platform made solid on its sides and underside (fighters stop against it instead of passing through). Thin platforms stay one-way. No wall bounce.
+- Nov 30: Combo scaling and attack decay built. A combo is now every hit landed while the victim is in hitstun or stunned, ending the moment they can act (replaces the half-second grace period; also used for Stun's 5-per-combo cap).
