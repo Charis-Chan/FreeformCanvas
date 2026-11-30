@@ -39,6 +39,15 @@ screen. **Esc** closes the game.
 
 - **Walk:** hold left or right.
 - **Run:** tap left or right twice quickly, then hold.
+- **Turnaround:** reverse while running and you skid for a moment (already
+  facing the new way), then keep running the other way without tapping
+  again. Let go during the skid to stop instead.
+- **Dash dance:** reverse right at the start of a run (within the first few
+  frames) and you turn instantly with no skid. Do it back and forth to
+  fake out your opponent.
+- **Reverse aerial rush:** jump during the turnaround skid. You keep sliding
+  the old way but face the new way, so your forward aerial hits behind where
+  you're travelling.
 - **Jump:** one jump from the ground, plus one double jump in the air. You
   crouch for a moment before leaving the ground: **tap** jump for a short hop
   (about half height, good for hitting standing opponents with aerials), or
@@ -55,9 +64,12 @@ screen. **Esc** closes the game.
   below its top, double jump up along the wall to get back on. The thin
   platforms can be jumped up through.
 - **Dash:** dashes in the direction you're holding, or the way you're facing
-  if you hold nothing. Works on the ground and once per jump in the air.
+  if you hold nothing. On the ground it's sideways only; in the air (once per
+  jump) it goes in any of 8 directions, including straight up and
+  diagonally, which makes it your best way back to the stage.
 - **No turning in the air:** once you leave the ground you keep facing the
-  same way. Holding the other direction only drifts you backwards.
+  same way. Holding the other direction only drifts you backwards (the
+  reverse aerial rush and B-reverse are the ways to change it).
 
 ## Attacks
 
@@ -65,7 +77,7 @@ screen. **Esc** closes the game.
 |---|---|---|
 | **Attack** | Jab: fast, close range | Forward aerial: hits in front |
 | **Attack + up** | Jab | Up aerial: hits above you |
-| **Attack + down** | Jab | Down aerial: hits below you and sends them downward (a spike) |
+| **Attack + down** | Jab | Down aerial: hits below you and sends them downward (a spike). On stage they bounce off the floor (see Combos) |
 | **Strong** | Side strong: slow wind-up, hits hard. Your best way to knock someone off. | Same as Attack (forward / up / down aerial) |
 | **Special** | Neutral special | Neutral special |
 
@@ -116,6 +128,13 @@ It ends the moment they can act again. To stop combos going on forever:
   hitstun, down to 40%, so long combos get harder to keep going.
 - **Attack decay:** landing the same move again within 3 seconds does 15% less
   damage each time, down to half. Mix up your moves to do full damage.
+- **Ground bounce:** spike someone into the ground or a platform while
+  they're still in hitstun and they bounce back up, ready for a follow-up.
+  They bounce as high as their own full jump; a very hard spike (around
+  100% and up) bounces them even higher. Each spiking move can only bounce someone once per combo.
+  You can't drop through platforms while in hitstun.
+- **Spikes keep their speed:** a hard spike isn't slowed down by the normal
+  falling speed limit, so down air off the stage is a real kill move.
 
 ## Debug keys
 

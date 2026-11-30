@@ -34,6 +34,7 @@ apply_hit :: proc(attacker, victim: ^Fighter) {
 	if !in_combo(victim^) {
 		victim.combo_hits = 0
 		victim.stuns_this_combo = 0
+		victim.bounced_moves = {}
 	}
 	victim.combo_hits += 1
 
@@ -55,6 +56,7 @@ apply_hit :: proc(attacker, victim: ^Fighter) {
 		if victim.state != .Stunned do victim.stun_dir_total = {}
 		victim.stun_dir_total += direction
 		victim.stun_last_dir = direction
+	victim.stun_last_move = attacker.move
 		victim.stun_knockback = knockback // only the last hit's strength counts
 		if stuns {
 			// A stun hit (re)starts the stun; other hits don't.
@@ -70,6 +72,7 @@ apply_hit :: proc(attacker, victim: ^Fighter) {
 		victim.vel = direction * knockback
 		victim.hitstun_left = combo_hitstun(victim^, knockback)
 		set_state(victim, .Hitstun)
+		set_spike(victim, attacker.move, direction, knockback)
 	}
 
 	if a.opener == .Slow && victim.slow_left == 0 && victim.slow_cooldown == 0 {
@@ -115,7 +118,7 @@ update_shield_health :: proc(f: ^Fighter) {
 		if f.shield_health <= 0 do break_shield(f)
 	case .Shield_Broken:
 		// no refill until they've landed
-	case .Idle, .Walk, .Run, .Airborne, .Dash, .Attack, .Hitstun, .Stunned, .Jump_Squat, .Landing:
+	case .Idle, .Walk, .Run, .Run_Turnaround, .Airborne, .Dash, .Attack, .Hitstun, .Stunned, .Jump_Squat, .Landing:
 		f.shield_health = min(f.shield_health + f.rules.shield_regen_per_tick, f.rules.shield_max)
 	}
 }
@@ -136,6 +139,35 @@ launch_after_stun :: proc(f: ^Fighter) {
 	f.vel = direction * f.stun_knockback
 	f.hitstun_left = combo_hitstun(f^, f.stun_knockback)
 	set_state(f, .Hitstun)
+	set_spike(f, f.stun_last_move, direction, f.stun_knockback)
+}
+
+// Remembers a downward launch (a spike), for ground bounce.
+set_spike :: proc(f: ^Fighter, move: Move, direction: Vec2, knockback: f32) {
+	f.spiked = direction.y > 0
+	f.spike_move = move
+	f.spike_knockback = knockback
+}
+
+// Hit the ground or a platform while still in hitstun from a spike, and
+// that move hasn't bounced this fighter yet in this combo.
+should_ground_bounce :: proc(f: Fighter) -> bool {
+	return f.state == .Hitstun && f.spiked && f.spike_move not_in f.bounced_moves
+}
+
+// Bounces back up: a fixed height below bounce_threshold damage, higher
+// with the spike's knockback above it. Hitstun keeps counting (no reset).
+ground_bounce :: proc(f: ^Fighter) {
+	rules := f.rules
+	speed := rules.bounce_fixed_speed
+	if f.damage >= rules.bounce_threshold {
+		speed = max(speed, f.spike_knockback * rules.bounce_knockback_factor)
+	}
+	f.vel.y = -speed
+	f.grounded = false
+	f.spiked = false
+	f.bounced_moves += {f.spike_move}
+	f.events += {.Hit}
 }
 
 // In hitstun or stunned: hits on this fighter are part of a combo.

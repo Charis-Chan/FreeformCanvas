@@ -26,6 +26,7 @@ Rules :: struct {
 	starting_stocks:   int,
 	double_tap_window: int, // ticks between two taps of a direction to start a run
 	b_reverse_window:  int, // ticks after neutral special in which B-reverse works
+	run_grace_ticks:   int, // a run keeps going this long with no direction held (keyboard key swaps)
 	hitstun_per_knockback: f32,
 	knockback_friction: f32,
 
@@ -40,6 +41,11 @@ Rules :: struct {
 	decay_window_ticks:  int, // landing the same move again within this many ticks decays it
 	decay_per_repeat:    f32, // damage lost per repeat (0.15 = 15%)
 	decay_min:           f32, // damage never decays below this (0.5 = 50%)
+
+	// Ground bounce
+	bounce_threshold:        f32, // victim damage (%) from which the bounce grows with knockback
+	bounce_fixed_speed:      f32, // bounce speed below the threshold (and the minimum above it)
+	bounce_knockback_factor: f32, // above the threshold: bounce speed = spike knockback x this
 
 	// Shield
 	shield_max:               f32, // shield health when full (in damage blocked)
@@ -133,6 +139,10 @@ load_rules :: proc(path: string) -> (rules: Rules, ok: bool) {
 		fmt.eprintln(path, "- combo_hitstun_min and decay_min must be above 0 and at most 1, decay_window_ticks above 0 (misspelled key?)")
 		return
 	}
+	if rules.bounce_fixed_speed <= 0 || rules.bounce_knockback_factor <= 0 {
+		fmt.eprintln(path, "- bounce_fixed_speed and bounce_knockback_factor must be above 0 (misspelled key?)")
+		return
+	}
 	if rules.slow_scale <= 0 || rules.slow_scale > 1 {
 		fmt.eprintln(path, "- slow_scale must be above 0 and at most 1 (misspelled key?)")
 		return
@@ -161,6 +171,11 @@ load_character :: proc(path: string) -> (c: Character_Data, ok: bool) {
 	s := c.stats
 	if s.size.x <= 0 || s.size.y <= 0 || s.gravity <= 0 || s.max_fall_speed <= 0 {
 		fmt.eprintln(path, "- size, gravity and max_fall_speed must all be above 0 (misspelled key?)")
+		free_character(&c)
+		return
+	}
+	if s.run_turnaround_frames < 1 {
+		fmt.eprintln(path, "- run_turnaround_frames must be at least 1 (misspelled key?)")
 		free_character(&c)
 		return
 	}

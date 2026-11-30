@@ -36,6 +36,7 @@ STATE_LABELS := [Fighter_State]cstring {
 	.Attack   = "attack",
 	.Hitstun  = "hitstun",
 	.Stunned  = "stunned",
+	.Run_Turnaround = "turnaround",
 	.Jump_Squat    = "jump squat",
 	.Landing       = "landing",
 	.Shield        = "shield",
@@ -198,6 +199,10 @@ draw_fighter :: proc(f: Fighter, player: int, assets: Assets, show_boxes: bool) 
 	// except bluish while slowed.
 	anim := fighter_anim(f)
 	art := assets.character_sprites[f.character.id][anim]
+	if anim == .Dash_Back && !rl.IsTextureValid(art.texture) {
+		anim = .Dash // no backward dash drawn yet: use the forward one
+		art = assets.character_sprites[f.character.id][anim]
+	}
 	slowed := f.slow_left > 0
 	if rl.IsTextureValid(art.texture) {
 		draw_sprite(art, anim_frame(f, anim, art.frame_count), draw_pos, f.facing, SLOW_TINT if slowed else rl.WHITE)
@@ -272,7 +277,12 @@ fighter_anim :: proc(f: Fighter) -> Anim {
 	case .Walk:     return .Walk
 	case .Run:      return .Run
 	case .Airborne: return .Jump_Rise if f.vel.y < 0 else .Jump_Fall
-	case .Dash:     return .Dash
+	case .Dash:
+		// Straight back against your facing: dash_back. Up, down and
+		// diagonal dashes use the forward dash.
+		if f.dash_dir.y == 0 && f.dash_dir.x != f.facing do return .Dash_Back
+		return .Dash
+	case .Run_Turnaround: return .Run_Turnaround
 	case .Attack:   return MOVE_ANIMS[f.move]
 	case .Hitstun:  return .Hitstun
 	case .Stunned:  return .Stunned

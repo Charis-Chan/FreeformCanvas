@@ -313,6 +313,11 @@ cpu_think :: proc(cpu: ^Cpu, me, opponent: Fighter, stage: Stage, config: Cpu_Co
                 press(cpu, &input, .Jump) // about to drop below the stage: double jump
             } else if me.pos.y < main.y - 10 && gap > 40 && me.air_dashes_left > 0 && me.dash_cooldown == 0 {
                 press(cpu, &input, .Dash) // still above the stage's top: dash sideways toward it
+            } else if falling && me.pos.y > main.y - 10 && me.air_jumps_left == 0 && me.air_dashes_left > 0 && me.dash_cooldown == 0 {
+                // Below the top with the double jump used: air dash diagonally up
+                // toward the stage.
+                input += {.Up}
+                press(cpu, &input, .Dash)
             }
 	}
 	return input

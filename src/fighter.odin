@@ -1,5 +1,6 @@
 package main
 
+import "core:math/linalg"
 import rl "vendor:raylib"
 
 Vec2 :: rl.Vector2
@@ -89,6 +90,8 @@ Fighter_Stats :: struct {
 	jump_squat_frames:    int, // ticks crouching before leaving the ground
 	short_hop_velocity:   f32, // jump speed if jump is let go during the jump squat
 	landing_lag:          int, // ticks you can't act after landing from a jump
+	run_turnaround_frames: int, // ticks of skid when reversing a run
+	dash_dance_window:     int, // reversing within this many ticks of starting a run turns instantly (no skid)
 }
 
 Move :: enum {
@@ -174,6 +177,7 @@ Fighter_State :: enum {
 	Attack,  // which one is in `move`
 	Hitstun, // knocked back, can't act until hitstun_left runs out
 	Stunned, // frozen in place by a Stun hit until stun_left runs out
+	Run_Turnaround, // skidding after reversing a run; already facing the new way
 	Jump_Squat,     // crouching before a jump: short hop or full hop decided at the end
 	Landing,        // landing lag: can't act until landing_lag_left runs out
 	Shield,         // holding shield on the ground
@@ -201,6 +205,7 @@ Fighter :: struct {
 	tap_timer: int, // ticks left to tap the same direction again
 
 	b_reversed: bool, // already B-reversed during the current attack
+	run_grace:  int,  // ticks a run keeps going with no direction held (see .Run)
 	hit_landed: bool,
 	hitstun_left: int,
 
@@ -211,12 +216,21 @@ Fighter :: struct {
 	stun_left:        int,  // ticks of stun remaining
 	stun_dir_total:   Vec2, // sum of the saved launch directions
 	stun_last_dir:    Vec2, // used if the saved directions cancel out
+	stun_last_move:   Move, // the last hit's move (for ground bounce)
 	stun_knockback:   f32,  // knockback of the last hit taken while stunned
 	stuns_this_combo: int,  // stun hits taken in the current combo
 	stun_cooldown:    int,  // ticks until this fighter can be stunned again
 
 	// Combos (see in_combo): hits taken in the current combo, for scaling.
 	combo_hits: int,
+
+	// Ground bounce. Set when a hit launches this fighter downward (a
+	// spike); if it reaches the ground or a platform still in hitstun, it
+	// bounces back up, once per spiking move per combo.
+	spiked:          bool,
+	spike_move:      Move,
+	spike_knockback: f32,
+	bounced_moves:   bit_set[Move], // moves that already bounced it this combo
 
 	// Attack decay, on the attacker: the move last landed, how many times
 	// in a row, and ticks left before that stops counting.
@@ -290,6 +304,8 @@ fighter_respawn :: proc(f: ^Fighter, spawn: Vec2) {
 	f.stun_left = 0
 	f.stuns_this_combo = 0
 	f.combo_hits = 0
+	f.spiked = false
+	f.bounced_moves = {}
 	f.decay_count = 0
 	f.decay_ticks = 0
 	f.stun_cooldown = 0
@@ -350,8 +366,13 @@ fighter_step :: proc(f: ^Fighter, input: Input, stage: Stage) {
 	switch f.state {
 	case .Idle, .Walk, .Run:
 		was_facing := f.facing
-		if dir != 0 do f.facing = dir
+		reversing := f.state == .Run && dir == -was_facing
+		if dir != 0 && !reversing do f.facing = dir
 		keep_running := f.state == .Run && dir == was_facing
+		// Swapping keys on a keyboard leaves a tick or two with no direction
+		// (or both held). A run keeps going through that, so a quick
+		// reverse still counts as reversing a run.
+		coasting := f.state == .Run && dir == 0 && f.run_grace > 0
 
 		if .Shield in input && f.shield_health > 0 {
 			f.vel.x = 0
@@ -362,11 +383,26 @@ fighter_step :: proc(f: ^Fighter, input: Input, stage: Stage) {
 			start_dash(f, input)
 		} else if .Jump in pressed {
 			set_state(f, .Jump_Squat)
+		} else if reversing && f.state_frame < s.dash_dance_window {
+			// Dash dance: reversing right at the start of a run turns
+			// instantly, and the run starts over the other way.
+			f.facing = dir
+			f.vel.x = dir * s.run_speed
+			f.state_frame = 0
+			f.run_grace = f.rules.run_grace_ticks
+		} else if reversing {
+			// Run-turnaround: face the new way now, skid to a stop, then
+			// keep running that way (see the Run_Turnaround case).
+			f.facing = dir
+			set_state(f, .Run_Turnaround)
+		} else if coasting {
+			f.run_grace -= 1 // keep the run's speed for a moment
 		} else if dir == 0 {
 			f.vel.x = 0
 			set_state(f, .Idle)
 		} else if keep_running || double_tapped {
 			f.vel.x = dir * s.run_speed
+			f.run_grace = f.rules.run_grace_ticks
 			set_state(f, .Run)
 		} else {
 			f.vel.x = dir * s.walk_speed
@@ -424,7 +460,25 @@ fighter_step :: proc(f: ^Fighter, input: Input, stage: Stage) {
 		f.vel.x = move_toward(f.vel.x, 0, f.rules.knockback_friction)
 		f.hitstun_left -= 1
 		if f.hitstun_left <= 0{
+			f.spiked = false
 			set_state(f, .Idle if f.grounded else .Airborne)
+		}
+
+	case .Run_Turnaround:
+		f.vel.x = move_toward(f.vel.x, 0, s.run_speed / f32(s.run_turnaround_frames))
+		if .Jump in pressed {
+			// Jumping out of the skid keeps the old momentum but faces the
+			// new way: a reverse aerial rush.
+			set_state(f, .Jump_Squat)
+		} else if f.state_frame >= s.run_turnaround_frames {
+			if dir == f.facing {
+				f.vel.x = dir * s.run_speed // no new double-tap needed
+				f.run_grace = f.rules.run_grace_ticks
+				set_state(f, .Run)
+			} else {
+				f.vel.x = 0
+				set_state(f, .Idle)
+			}
 		}
 
 	case .Jump_Squat:
@@ -468,30 +522,44 @@ fighter_step :: proc(f: ^Fighter, input: Input, stage: Stage) {
 	// Physics. Dashes ignore gravity for their duration; stunned fighters
 	// are frozen.
 	if f.state != .Dash && f.state != .Stunned {
-		f.vel.y = min(f.vel.y + s.gravity, s.max_fall_speed)
+		if f.vel.y < s.max_fall_speed {
+			f.vel.y = min(f.vel.y + s.gravity, s.max_fall_speed)
+		} else if f.state != .Hitstun {
+			f.vel.y = s.max_fall_speed
+		}
+		// In hitstun the cap doesn't cut a spike's launch speed: a fighter
+		// knocked downward faster than max_fall_speed keeps that speed
+		// (gravity alone still can't push anyone past the cap).
 	}
 	prev_feet_y := f.pos.y
 	move_against_walls(f, stage)
-	land_on_platforms(f, stage, prev_feet_y, drop_through = .Down in input)
+	// No dropping through platforms while in hitstun (you have no control).
+	land_on_platforms(f, stage, prev_feet_y, drop_through = .Down in input && f.state != .Hitstun)
 
 	// Walked off an edge.
-	if !f.grounded && (f.state == .Idle || f.state == .Walk || f.state == .Run || f.state == .Jump_Squat || f.state == .Landing) {
+	if !f.grounded && (f.state == .Idle || f.state == .Walk || f.state == .Run || f.state == .Run_Turnaround || f.state == .Jump_Squat || f.state == .Landing) {
 		set_state(f, .Airborne)
 	}
 
 	f.state_frame += 1
 }
 
-// Which way a dash goes: the held left/right direction, or the facing
-// direction if neither is held. This does not turn the fighter, so in the
-// air you can dash backwards while still facing forwards.
-// dash_dir is a 2D vector, so diagonal/8-way dashes only need changes here.
+// Which way a dash goes: the held direction (in the air, including up, down
+// and diagonals), or the facing direction if nothing is held. This does not
+// turn the fighter, so in the air you can dash backwards while still facing
+// forwards.
 dash_direction :: proc(f: ^Fighter, input: Input) -> Vec2 {
-	dir: f32
-	if .Left in input do dir -= 1
-	if .Right in input do dir += 1
-	if dir == 0 do dir = f.facing
-	return {dir, 0}
+	dir: Vec2
+	if .Left in input do dir.x -= 1
+	if .Right in input do dir.x += 1
+	// In the air the dash goes in any of 8 directions (a recovery tool);
+	// on the ground it stays sideways.
+	if !f.grounded {
+		if .Up in input do dir.y -= 1
+		if .Down in input do dir.y += 1
+	}
+	if dir == {} do dir.x = f.facing
+	return linalg.normalize(dir) // diagonals as fast as straight dashes
 }
 
 start_dash :: proc(f: ^Fighter, input: Input) {
@@ -576,6 +644,10 @@ land_on_platforms :: proc(f: ^Fighter, stage: Stage, prev_feet_y: f32, drop_thro
 		overlaps_x := f.pos.x + half_w > p.rect.x && f.pos.x - half_w < p.rect.x + p.rect.width
 		if overlaps_x && prev_feet_y <= top && f.pos.y >= top {
 			f.pos.y = top
+			if should_ground_bounce(f^) {
+				ground_bounce(f)
+				return
+			}
 			f.vel.y = 0
 			f.grounded = true
 			break
@@ -588,7 +660,7 @@ land_on_platforms :: proc(f: ^Fighter, stage: Stage, prev_feet_y: f32, drop_thro
 		// Landing ends a jump or an aerial, with landing lag: a short one
 		// after a jump, the move's own after an aerial.
 		lag := -1
-		if f.state == .Airborne do lag = f.character.stats.landing_lag
+		if f.state == .Airborne || (f.state == .Dash && f.dash_dir.y > 0) do lag = f.character.stats.landing_lag
 		if f.state == .Attack && is_aerial(f.move) do lag = f.character.moves[f.move].landing_lag
 		if lag > 0 {
 			f.landing_lag_left = lag

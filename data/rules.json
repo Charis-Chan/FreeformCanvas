@@ -2,6 +2,7 @@
 	"starting_stocks": 3,
 	"double_tap_window": 12, // ticks between two taps of a direction to start a run
 	"b_reverse_window": 5,   // ticks after neutral special in which B-reverse works
+	"run_grace_ticks": 5,    // a run keeps going this long with no direction held, so a quick key swap still turns it around
 	"hitstun_per_knockback": 2.5,
 	"knockback_friction": 0.2,
 
@@ -17,6 +18,12 @@
 	"decay_window_ticks": 180,  // landing the same move again within 3 s...
 	"decay_per_repeat": 0.15,   // ...does 15% less damage each time...
 	"decay_min": 0.5,           // ...but never below 50%
+
+	// Ground bounce: a fighter spiked into the ground or a platform while
+	// still in hitstun bounces back up, once per spiking move per combo.
+	"bounce_threshold": 20,         // below 20% damage: a fixed bounce...
+	"bounce_fixed_speed": 13,       // ...at full jump speed (as high as a full jump)
+	"bounce_knockback_factor": 1.0, // from 20%: as fast as the spike itself (never below the fixed bounce)
 
 	// Shield. Health is measured in damage: a 12% hit takes 12 off.
 	"shield_max": 50,

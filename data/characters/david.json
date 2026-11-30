@@ -7,7 +7,7 @@
 		"size": [48, 90],
 		"walk_speed": 3.5,
 		"run_speed": 6,
-		"air_speed": 3.5,
+		"air_speed": 4.5,
 		"air_accel": 0.7,
 		"gravity": 0.75,
 		"max_fall_speed": 12,
@@ -21,6 +21,8 @@
 		"jump_squat_frames": 4,     // ticks crouching before leaving the ground
 		"short_hop_velocity": 9.2,  // let go of jump during the squat: about half a full jump's height
 		"landing_lag": 3,           // ticks you can't act after landing from a jump
+		"run_turnaround_frames": 8, // reversing a run: skid this many ticks, then run the other way
+		"dash_dance_window": 10,    // reversing within this many ticks of starting a run: turn instantly
 	},
 
 	/*

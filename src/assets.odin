@@ -57,6 +57,7 @@ Anim :: enum {
 	Jump_Fall,
 	Double_Jump,
 	Dash,
+	Dash_Back, // dashing against your facing (falls back to Dash, then the placeholder)
 	Shield,
 	Jab,
 	Side_Strong,
@@ -79,6 +80,7 @@ ANIM_FILES := [Anim]string {
 	.Jump_Fall       = "jump_fall",
 	.Double_Jump     = "double_jump",
 	.Dash            = "dash",
+	.Dash_Back       = "dash_back",
 	.Shield          = "shield",
 	.Jab             = "jab",
 	.Side_Strong     = "side_strong",
