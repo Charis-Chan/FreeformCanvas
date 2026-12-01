@@ -25,6 +25,19 @@
 	"bounce_fixed_speed": 13,       // ...at full jump speed (as high as a full jump)
 	"bounce_knockback_factor": 1.0, // from 20%: as fast as the spike itself (never below the fixed bounce)
 
+	// Hit feel. Hitstop: both fighters freeze briefly when a hit connects.
+	"hitstop_base": 3,           // every hit freezes for 3 ticks...
+	"hitstop_per_damage": 0.5,   // ...plus half a tick per point of damage (jab about 4, side strong about 9)...
+	"hitstop_max": 12,           // ...up to 12
+	"hitstop_block_scale": 0.5,  // blocked hits freeze half as long
+	// Screenshake on hard hits, shield breaks and KOs (shake_max 0 turns it off).
+	"shake_min_knockback": 10,   // hits with less knockback don't shake
+	"shake_per_knockback": 0.35, // shake size in pixels per point of knockback...
+	"shake_max": 8,              // ...up to 8 pixels
+	"shake_ticks": 10,           // a shake lasts 10 ticks (1/6 s)
+	"shake_ko": 8,
+	"shake_shield_break": 6,
+
 	// Shield. Health is measured in damage: a 12% hit takes 12 off.
 	"shield_max": 50,
 	"shield_regen_per_tick": 0.15,    // refills from empty in about 5.5 s while not shielding

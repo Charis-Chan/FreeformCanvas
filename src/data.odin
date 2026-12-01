@@ -47,6 +47,18 @@ Rules :: struct {
 	bounce_fixed_speed:      f32, // bounce speed below the threshold (and the minimum above it)
 	bounce_knockback_factor: f32, // above the threshold: bounce speed = spike knockback x this
 
+	// Hit feel
+	hitstop_base:        f32, // ticks both fighters freeze on any hit...
+	hitstop_per_damage:  f32, // ...plus this many per point of damage...
+	hitstop_max:         f32, // ...up to this many
+	hitstop_block_scale: f32, // blocked hits freeze this fraction as long
+	shake_min_knockback: f32, // hits with less knockback don't shake the screen
+	shake_per_knockback: f32, // shake size (pixels) per point of knockback...
+	shake_max:           f32, // ...up to this many pixels (0 turns shake off)
+	shake_ticks:         int, // how long a shake lasts
+	shake_ko:            f32, // shake size on a KO
+	shake_shield_break:  f32, // shake size when a shield breaks
+
 	// Shield
 	shield_max:               f32, // shield health when full (in damage blocked)
 	shield_regen_per_tick:    f32, // health regained per tick while not shielding
@@ -141,6 +153,10 @@ load_rules :: proc(path: string) -> (rules: Rules, ok: bool) {
 	}
 	if rules.bounce_fixed_speed <= 0 || rules.bounce_knockback_factor <= 0 {
 		fmt.eprintln(path, "- bounce_fixed_speed and bounce_knockback_factor must be above 0 (misspelled key?)")
+		return
+	}
+	if rules.hitstop_max < 0 || rules.hitstop_block_scale < 0 || rules.shake_max < 0 || rules.shake_ticks <= 0 {
+		fmt.eprintln(path, "- hitstop and shake values can't be negative, and shake_ticks must be above 0 (misspelled key?)")
 		return
 	}
 	if rules.slow_scale <= 0 || rules.slow_scale > 1 {

@@ -5,8 +5,16 @@ import rl "vendor:raylib"
 
 Game_State :: enum {
 	Title,
+	Controls, // the controls screen, from the title menu
 	Match,
 	Results,
+}
+
+// The options on the title screen.
+Title_Choice :: enum {
+	Vs_Cpu,
+	Versus,
+	Controls,
 }
 
 // Chosen on the title screen.
@@ -28,7 +36,12 @@ Game :: struct {
 	fighters: [2]Fighter,
 	bindings: [2]Key_Bindings,
 	winner:   int, // index into fighters, valid in .Results
+	shake_left:     int, // ticks of screenshake remaining
+	shake_strength: f32, // size of the current screenshake, in pixels
 	mode:     Game_Mode,
+	title_choice:    Title_Choice,
+	controls_player: int,  // whose keys the controls screen shows (0 or 1)
+	quit:            bool, // Esc on the title screen or in a match
 	cpu:      Cpu, // drives player 2 in .Vs_Cpu
 
 	// Loaded from data/ once at startup, replaced in place by F5.
@@ -49,6 +62,8 @@ Game :: struct {
 	prev_reload:  bool,
 	prev_boxes:   bool,
 	prev_menu:    bool, // up/down on the title screen
+	prev_side:    bool, // left/right on the controls screen
+	prev_back:    bool, // Esc
 }
 
 // Loads all data files. Returns ok = false if any of them is missing or
@@ -83,6 +98,7 @@ start_match :: proc(g: ^Game) {
 		g.fighters[i] = fighter_make(character, &g.rules, g.stage.spawns[i], facing)
 	}
 	g.cpu = {}
+	g.shake_left = 0
 	g.state = .Match
 }
 
@@ -132,17 +148,48 @@ game_update :: proc(g: ^Game) {
 	if boxes && !g.prev_boxes do g.show_boxes = !g.show_boxes
 	g.prev_boxes = boxes
 
+	// Esc goes back from the controls screen; anywhere else it quits.
+	back := rl.IsKeyDown(.ESCAPE)
+	back_pressed := back && !g.prev_back
+	g.prev_back = back
+
 	switch g.state {
 	case .Title:
-		// Up/down (W/S or arrows) switches between the two modes.
-		menu := rl.IsKeyDown(.W) || rl.IsKeyDown(.S) || rl.IsKeyDown(.UP) || rl.IsKeyDown(.DOWN)
-		if menu && !g.prev_menu do g.mode = .Versus if g.mode == .Vs_Cpu else .Vs_Cpu
-		g.prev_menu = menu
-		if confirm_pressed do start_match(g)
+		// Up/down (W/S or arrows) moves through the options.
+		up := rl.IsKeyDown(.W) || rl.IsKeyDown(.UP)
+		down := rl.IsKeyDown(.S) || rl.IsKeyDown(.DOWN)
+		if (up || down) && !g.prev_menu {
+			count := len(Title_Choice)
+			step := -1 if up else 1
+			g.title_choice = Title_Choice((int(g.title_choice) + step + count) % count)
+		}
+		g.prev_menu = up || down
+		if back_pressed do g.quit = true
+		if confirm_pressed {
+			switch g.title_choice {
+			case .Vs_Cpu:
+				g.mode = .Vs_Cpu
+				start_match(g)
+			case .Versus:
+				g.mode = .Versus
+				start_match(g)
+			case .Controls:
+				g.controls_player = 0
+				g.state = .Controls
+			}
+		}
+	case .Controls:
+		// Left/right (A/D or arrows) switches between P1's and P2's keys.
+		side := rl.IsKeyDown(.A) || rl.IsKeyDown(.D) || rl.IsKeyDown(.LEFT) || rl.IsKeyDown(.RIGHT)
+		if side && !g.prev_side do g.controls_player = 1 - g.controls_player
+		g.prev_side = side
+		if confirm_pressed || back_pressed do g.state = .Title
 	case .Match:
+		if back_pressed do g.quit = true
 		match_update(g)
 	case .Results:
 		if confirm_pressed do g.state = .Title
+		if back_pressed do g.quit = true
 	}
 }
 
@@ -157,6 +204,7 @@ match_update :: proc(g: ^Game) {
 		if !rl.CheckCollisionPointRec(f.pos, g.stage.blast_zone) {
 			f.stocks -= 1
 			f.events += {.KO}
+			f.shake_request = max(f.shake_request, g.rules.shake_ko)
 			if f.stocks <= 0 {
 				g.winner = 1 - i
 				g.state = .Results
@@ -167,4 +215,18 @@ match_update :: proc(g: ^Game) {
 	}
 
 	resolve_hits(g)
+
+	// Screenshake: the strongest request this tick starts a new shake if
+	// it's bigger than what's left of the current one.
+	if g.shake_left > 0 do g.shake_left -= 1
+	for &f in g.fighters {
+		if f.shake_request > 0 && g.rules.shake_max > 0 {
+			current := g.shake_strength * f32(g.shake_left) / f32(g.rules.shake_ticks)
+			if f.shake_request >= current {
+				g.shake_strength = min(f.shake_request, g.rules.shake_max)
+				g.shake_left = g.rules.shake_ticks
+			}
+		}
+		f.shake_request = 0
+	}
 }

@@ -13,14 +13,17 @@ Knock your opponent off the stage until they run out of stocks (lives).
 
 ## Starting a match
 
-On the title screen, choose a mode with **W / S** (or the **arrow keys**) and
-press **Enter**:
+On the title screen, choose with **W / S** (or the **arrow keys**) and press
+**Enter**:
 
 - **VS CPU**: you play Lucy (player 1) against the computer, who plays David.
 - **VERSUS**: two players on one keyboard.
+- **CONTROLS**: shows each player's keys (switch between P1 and P2 with
+  A / D or the arrow keys; Enter or Esc goes back).
 
 After a match, press **Enter** on the results screen to return to the title
-screen. **Esc** closes the game.
+screen. **Esc** closes the game (except on the controls screen, where it goes
+back).
 
 ## Controls
 
@@ -134,6 +137,11 @@ It ends the moment they can act again.
     this uses your air dash).
 
   So jab, neutral special, side strong is a chain.
+
+- **Hit feel:** when a hit connects, both fighters freeze for a split second
+  (longer for harder moves), and hard hits, shield breaks and KOs shake the
+  screen. Buttons you press during the freeze still count afterwards, so you
+  can input a cancel right as the hit lands.
 
 To stop combos going on forever:
 

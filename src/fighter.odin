@@ -248,6 +248,13 @@ Fighter :: struct {
 
 	landing_lag_left: int, // ticks of landing lag remaining
 
+	// Hitstop: ticks both fighters freeze when a hit connects. Buttons
+	// pressed during it still count afterwards.
+	hitstop_left: int,
+	// Screenshake this fighter's latest hit, shield break or KO asks for
+	// (read and cleared by match_update).
+	shake_request: f32,
+
 	// Slow (David's opener), counted in real game ticks, not slowed ones.
 	slow_left:     int, // ticks of slow remaining
 	slow_cooldown: int, // ticks until this fighter can be slowed again
@@ -316,6 +323,7 @@ fighter_respawn :: proc(f: ^Fighter, spawn: Vec2) {
 	f.time_scale = 1
 	f.shield_health = f.rules.shield_max
 	f.shieldstun_left = 0
+	f.hitstop_left = 0
 	set_state(f, .Airborne)
 }
 
@@ -331,6 +339,10 @@ fighter_update :: proc(f: ^Fighter, input: Input, stage: Stage) {
 	update_opener_timers(f)
 	update_shield_health(f)
 	f.held_since_step += input - DIRECTIONS
+	if f.hitstop_left > 0 {
+		f.hitstop_left -= 1 // frozen for the hit; presses are kept for after
+		return
+	}
 	f.time_accum += f.time_scale
 	for f.time_accum >= 1 {
 		f.time_accum -= 1

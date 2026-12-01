@@ -25,10 +25,11 @@ apply_hit :: proc(attacker, victim: ^Fighter) {
 	attacker.hit_landed = true // each attack hits once
 
 	if victim.state == .Shield {
-		block_hit(attacker^, victim, a)
+		block_hit(attacker, victim, a)
 		return
 	}
 	attacker.hit_confirmed = true // a real hit: the attack can now be cancelled
+	set_hitstop(attacker, victim, a.damage, 1)
 
 	// A combo is every hit landed while the victim is in hitstun or stunned;
 	// a hit on a victim who could act starts a new one.
@@ -73,6 +74,7 @@ apply_hit :: proc(attacker, victim: ^Fighter) {
 		victim.vel = direction * knockback
 		victim.hitstun_left = combo_hitstun(victim^, knockback)
 		set_state(victim, .Hitstun)
+		request_shake(victim, knockback)
 		set_spike(victim, attacker.move, direction, knockback)
 	}
 
@@ -87,9 +89,10 @@ apply_hit :: proc(attacker, victim: ^Fighter) {
 // A hit on a shield: no damage, no knockback, no Stun or Slow. The shield
 // loses health instead, and the defender slides back and is held in shield
 // for a moment. At 0 the shield breaks and pops the defender up.
-block_hit :: proc(attacker: Fighter, victim: ^Fighter, a: Attack_Data) {
+block_hit :: proc(attacker, victim: ^Fighter, a: Attack_Data) {
 	rules := victim.rules
 	victim.shield_health -= a.damage * rules.shield_damage_multiplier
+	set_hitstop(attacker, victim, a.damage, rules.hitstop_block_scale)
 	if victim.shield_health <= 0 {
 		break_shield(victim)
 		return
@@ -107,6 +110,7 @@ break_shield :: proc(f: ^Fighter) {
 	f.vel = {0, -f.rules.shield_break_pop}
 	set_state(f, .Shield_Broken)
 	f.events += {.Shield_Break}
+	f.shake_request = max(f.shake_request, f.rules.shake_shield_break)
 }
 
 // Once per game tick. Holding shield wears it down, so it can't be held
@@ -122,6 +126,22 @@ update_shield_health :: proc(f: ^Fighter) {
 	case .Idle, .Walk, .Run, .Run_Turnaround, .Airborne, .Dash, .Attack, .Hitstun, .Stunned, .Jump_Squat, .Landing:
 		f.shield_health = min(f.shield_health + f.rules.shield_regen_per_tick, f.rules.shield_max)
 	}
+}
+
+// Hitstop: both fighters freeze for a moment when a hit connects, longer
+// for harder-hitting moves (scale 0.5 for a blocked hit).
+set_hitstop :: proc(attacker, victim: ^Fighter, damage: f32, scale: f32) {
+	rules := victim.rules
+	ticks := int(min(rules.hitstop_max, rules.hitstop_base + damage * rules.hitstop_per_damage) * scale)
+	attacker.hitstop_left = ticks
+	victim.hitstop_left = ticks
+}
+
+// Hard hits shake the screen (more for harder hits); light ones don't.
+request_shake :: proc(f: ^Fighter, knockback: f32) {
+	rules := f.rules
+	if knockback < rules.shake_min_knockback do return
+	f.shake_request = max(f.shake_request, min(rules.shake_max, knockback * rules.shake_per_knockback))
 }
 
 // Stun only works up to stun_max_per_combo times in one combo, and not
@@ -140,6 +160,7 @@ launch_after_stun :: proc(f: ^Fighter) {
 	f.vel = direction * f.stun_knockback
 	f.hitstun_left = combo_hitstun(f^, f.stun_knockback)
 	set_state(f, .Hitstun)
+	request_shake(f, f.stun_knockback)
 	set_spike(f, f.stun_last_move, direction, f.stun_knockback)
 }
 

@@ -50,6 +50,7 @@ moving out. Stretch is only touched after Core is done and CP6 has passed.
 | Stage | Platform spawner |
 | Defense | Grabs, parries |
 | Modes | Training mode |
+| Options | Rebindable controls (change which key does what) |
 | Attacks | Directional normals (up / down / forward) |
 | Attacks | Directional specials (up / down / side) |
 | Attacks | Up strong, down strong |
@@ -90,3 +91,5 @@ moving out. Stretch is only touched after Core is done and CP6 has passed.
 - Nov 30: Run-turnaround, dash dancing and reverse aerial rush built (a run keeps going for 5 ticks with no direction held, so keyboard key swaps still count as reversing; dash dance window 10 frames). Recovery: the air dash now goes in 8 directions (ground dash stays sideways); air speed raised (Lucy 5.5 -> 6, David 3.5 -> 4.5). Dash sprites: dash_back for a straight backward dash, dash otherwise.
 - Nov 30: Cancels built: on hit only (not on a whiff or a shield), lighter into heavier per move in data (jab -> neutral special / side strong, neutral special -> side strong), and any attack into a dash.
 - Dec 1: Stun cooldown now starts whenever a combo with a stun in it ends (not only after the 5th stun). Dropping through a thin platform needs a fresh press of Down while standing, so downward air dashes land on thin platforms.
+- Dec 1: Hitstop (both fighters freeze briefly on a hit, longer for harder moves) and screenshake (hard hits, shield breaks, KOs) built, from Polish. Rebindable controls added to Stretch.
+- Dec 1: In-game controls screen (from playtest 2): CONTROLS on the title menu shows each player's keys as key caps grouped like Super Smash Flash 2's controls menu (view only; rebinding stays in Stretch).

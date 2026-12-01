@@ -14,6 +14,7 @@ TICK_DT   :: 1.0 / f32(TICK_RATE)
 main :: proc() {
 	rl.SetConfigFlags({.VSYNC_HINT})
 	rl.InitWindow(SCREEN_WIDTH, SCREEN_HEIGHT, "Freeform Canvas")
+	rl.SetExitKey(.KEY_NULL) // Esc is handled by the game (back on the controls screen, quit elsewhere)
 	defer rl.CloseWindow()
 	rl.InitAudioDevice()
 	defer rl.CloseAudioDevice()
@@ -34,7 +35,7 @@ main :: proc() {
 	//   audio pass plays sounds for what happened during those ticks
 	//   pass 2 (render) runs once per screen frame and only reads the game
 	accumulator: f32
-	for !rl.WindowShouldClose() {
+	for !rl.WindowShouldClose() && !game.quit {
 		// Clamp so a long hitch (dragging the window, a breakpoint) doesn't
 		// make the game try to catch up on hundreds of ticks at once.
 		accumulator += min(rl.GetFrameTime(), 0.25)

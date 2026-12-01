@@ -62,9 +62,10 @@ MOVE_ANIMS := [Move]Anim {
 	.Down_Aerial     = .Down_Aerial,
 }
 
-MODE_LABELS := [Game_Mode]cstring {
-	.Vs_Cpu = "VS CPU",
-	.Versus = "VERSUS",
+TITLE_LABELS := [Title_Choice]cstring {
+	.Vs_Cpu   = "VS CPU",
+	.Versus   = "VERSUS",
+	.Controls = "CONTROLS",
 }
 
 CPU_STATE_LABELS := [Cpu_State]cstring {
@@ -85,16 +86,18 @@ render :: proc(game: Game, assets: Assets) {
 	switch game.state {
 	case .Title:
 		draw_text_centered(assets, "FREEFORM CANVAS", 240, 72, rl.RAYWHITE)
-		for mode in Game_Mode {
-			label := MODE_LABELS[mode]
-			y := 360 + f32(int(mode)) * 44
-			if mode == game.mode {
+		for choice in Title_Choice {
+			label := TITLE_LABELS[choice]
+			y := 360 + f32(int(choice)) * 44
+			if choice == game.title_choice {
 				draw_text_centered(assets, rl.TextFormat("> %s <", label), y, 32, PLAYER_COLORS[0])
 			} else {
 				draw_text_centered(assets, label, y, 32, rl.RAYWHITE)
 			}
 		}
-		draw_text_centered(assets, "W/S to choose, ENTER to start", 470, 20, rl.RAYWHITE)
+		draw_text_centered(assets, "W/S to choose, ENTER to select, ESC to quit", 510, 20, rl.RAYWHITE)
+	case .Controls:
+		draw_controls(game, assets)
 	case .Match:
 		draw_match(game, assets)
 	case .Results:
@@ -121,6 +124,16 @@ draw_background :: proc() {
 }
 
 draw_match :: proc(game: Game, assets: Assets) {
+	// Screenshake moves the stage and fighters (not the HUD), shrinking
+	// as it runs out.
+	shake: Vec2
+	if game.shake_left > 0 {
+		size := game.shake_strength * f32(game.shake_left) / f32(game.rules.shake_ticks)
+		side: f32 = 1 if game.shake_left % 2 == 0 else -1
+		shake = {side * size, -side * size * 0.6}
+	}
+	rl.BeginMode2D({offset = shake, zoom = 1})
+
 	for p in game.stage.platforms {
 		fill := SOFT_PLATFORM_COLOR if p.soft else PLATFORM_COLOR
 		edge := SOFT_EDGE_COLOR if p.soft else PLATFORM_EDGE_COLOR
@@ -141,6 +154,8 @@ draw_match :: proc(game: Game, assets: Assets) {
 		width := rl.MeasureTextEx(assets.font, label, 18, TEXT_SPACING).x
 		draw_text(assets, label, f.pos.x - width / 2, fighter_body(f).y - 52, 18, rl.YELLOW)
 	}
+
+	rl.EndMode2D()
 
 	// Tuning info (with F2): each player's combo on their own side (P1 left,
 	// P2 right), and how much their last move has decayed.
@@ -341,3 +356,112 @@ draw_sprite :: proc(s: Sprite, frame: i32, feet: Vec2, facing: f32, tint: rl.Col
 	dest := rl.Rectangle{feet.x - w / 2, top, w, h}
 	rl.DrawTexturePro(s.texture, source, dest, {0, 0}, 0, tint)
 }
+
+// ---------------------------------------------------------------------------
+// Controls screen (from the title menu): each player's keys drawn as key
+// caps, grouped by what they do.
+// ---------------------------------------------------------------------------
+
+KEY_CAP_COLOR     :: rl.Color{70, 70, 84, 255}
+ATTACK_CAP_COLOR  :: rl.Color{50, 150, 80, 255}
+SPECIAL_CAP_COLOR :: rl.Color{190, 55, 65, 255}
+STRONG_CAP_COLOR  :: rl.Color{60, 85, 190, 255}
+
+draw_controls :: proc(game: Game, assets: Assets) {
+	// Header bar: title, then one tab per player in their colour.
+	rl.DrawRectangleRec({0, 0, SCREEN_WIDTH, 72}, HUD_PANEL_COLOR)
+	draw_text(assets, "CONTROLS", 40, 18, 38, rl.RAYWHITE)
+	for i in 0 ..< 2 {
+		tab := rl.Rectangle{f32(780 + i * 240), 13, 220, 46}
+		c := PLAYER_COLORS[i]
+		selected := i == game.controls_player
+		rl.DrawRectangleRounded(tab, 0.3, 8, c if selected else rl.Color{c.r / 3, c.g / 3, c.b / 3, 255})
+		if selected do rl.DrawRectangleRoundedLinesEx(tab, 0.3, 8, 3, rl.RAYWHITE)
+		label := rl.TextFormat("P%d", i + 1)
+		w := rl.MeasureTextEx(assets.font, label, 30, TEXT_SPACING).x
+		draw_text(assets, label, tab.x + (tab.width - w) / 2, tab.y + 8, 30, rl.RAYWHITE)
+	}
+
+	b := game.bindings[game.controls_player]
+
+	// Movement: the direction keys laid out like a keyboard, jump below.
+	key_cap(assets, b[.Up], {200, 140}, 100, "UP", true, KEY_CAP_COLOR)
+	key_cap(assets, b[.Left], {90, 240}, 100, "LEFT", false, KEY_CAP_COLOR)
+	key_cap(assets, b[.Down], {200, 240}, 100, "DOWN", false, KEY_CAP_COLOR)
+	key_cap(assets, b[.Right], {310, 240}, 100, "RIGHT", false, KEY_CAP_COLOR)
+	key_cap(assets, b[.Jump], {90, 420}, 320, "JUMP", true, KEY_CAP_COLOR)
+
+	// Attacks, colour-coded.
+	key_cap(assets, b[.Attack], {520, 160}, 110, "ATTACK", true, ATTACK_CAP_COLOR)
+	key_cap(assets, b[.Special], {650, 160}, 110, "SPECIAL", true, SPECIAL_CAP_COLOR)
+	key_cap(assets, b[.Strong], {780, 160}, 110, "STRONG", true, STRONG_CAP_COLOR)
+
+	// Defence and movement options.
+	key_cap(assets, b[.Shield], {950, 160}, 130, "SHIELD", true, KEY_CAP_COLOR)
+	key_cap(assets, b[.Dash], {1100, 160}, 130, "DASH", true, KEY_CAP_COLOR)
+
+	// What's not obvious from the keys alone.
+	notes := [?]cstring {
+		"Double-tap left or right to run",
+		"Tap jump for a short hop, hold it for a full jump",
+		"Jump while shielding to jump out of it",
+		"Right after Special, hold the other way to B-reverse",
+		"In the air, Dash goes in 8 directions",
+		"Hold up or down with Attack in the air for up / down aerials",
+	}
+	panel := rl.Rectangle{500, 330, 740, 250}
+	rl.DrawRectangleRounded(panel, 0.08, 8, HUD_PANEL_COLOR)
+	for note, i in notes {
+		draw_text(assets, note, panel.x + 24, panel.y + 22 + f32(i) * 36, 22, rl.RAYWHITE)
+	}
+
+	draw_text_centered(assets, "A / D or LEFT / RIGHT: switch player     ENTER or ESC: back", 660, 20, rl.RAYWHITE)
+}
+
+// One key drawn as a raised key cap: a darker base under a coloured top,
+// the key's name on it, and what it does above or below.
+key_cap :: proc(assets: Assets, key: rl.KeyboardKey, pos: Vec2, width: f32, action: cstring, action_above: bool, color: rl.Color) {
+	height: f32 = 70
+	top := rl.Rectangle{pos.x, pos.y, width, height}
+	base := rl.Rectangle{pos.x, pos.y + 8, width, height}
+	dark := rl.Color{color.r / 2, color.g / 2, color.b / 2, 255}
+	rl.DrawRectangleRounded(base, 0.25, 8, dark)
+	rl.DrawRectangleRounded(top, 0.25, 8, color)
+	rl.DrawRectangleRoundedLinesEx(top, 0.25, 8, 2, rl.Color{230, 230, 238, 160})
+
+	name := key_name(key)
+	// Single characters bigger, so small ones like "." and "," are readable.
+	size: f32 = 40 if len(string(name)) == 1 else 22
+	w := rl.MeasureTextEx(assets.font, name, size, TEXT_SPACING).x
+	draw_text(assets, name, pos.x + (width - w) / 2, pos.y + (height - size) / 2, size, rl.RAYWHITE)
+
+	aw := rl.MeasureTextEx(assets.font, action, 24, TEXT_SPACING).x
+	ay := pos.y - 34 if action_above else pos.y + height + 16
+	draw_text(assets, action, pos.x + (width - aw) / 2, ay, 24, rl.RAYWHITE)
+}
+
+// A key's name as printed on its key cap.
+key_name :: proc(key: rl.KeyboardKey) -> cstring {
+	#partial switch key {
+	case .SPACE:         return "Space"
+	case .LEFT_SHIFT:    return "L-Shift"
+	case .RIGHT_SHIFT:   return "R-Shift"
+	case .LEFT_CONTROL:  return "L-Ctrl"
+	case .RIGHT_CONTROL: return "R-Ctrl"
+	case .UP:            return "Up"
+	case .DOWN:          return "Down"
+	case .LEFT:          return "Left"
+	case .RIGHT:         return "Right"
+	case .PERIOD:        return "Period" // "." is too small to read on a key
+	case .COMMA:         return "Comma"
+	case .SLASH:         return "/"
+	case .LEFT_BRACKET:  return "["
+	case .RIGHT_BRACKET: return "]"
+	case .SEMICOLON:     return ";"
+	case .APOSTROPHE:    return "'"
+	case .ENTER:         return "Enter"
+	}
+	if key >= .A && key <= .Z do return rl.TextFormat("%c", i32(key)) // letters: the key code is the letter
+	return "?"
+}
+
