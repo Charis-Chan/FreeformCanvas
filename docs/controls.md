@@ -57,8 +57,9 @@ screen. **Esc** closes the game.
 - **Double jump to recover:** holding left or right as you double jump sends
   you that way at full speed straight away. Use it (and your air dash) to get
   back to the stage after being knocked off.
-- **Drop through a platform:** hold down while standing on one of the thin
-  platforms. The big main platform is solid.
+- **Drop through a platform:** press down while standing on one of the thin
+  platforms. (Holding down from before you landed, for example after a
+  downward air dash, doesn't drop you.) The big main platform is solid.
 - **Walls:** the big main platform is solid all round: you can't go through
   its sides or jump up through it from underneath. If you're knocked off
   below its top, double jump up along the wall to get back on. The thin
@@ -113,7 +114,8 @@ screen. **Esc** closes the game.
 vibrates. Hitting them again with a stun move restarts the freeze. Every hit
 while they're frozen is saved up: when the freeze ends, they're launched once,
 as hard as the last hit, in the average direction of all of them. At most 5
-stuns per combo, then stun can't be used for a moment.
+stuns per combo. When a combo that included a stun ends, stun can't be used
+on that player again for 1 second.
 
 **Slow:** the opponent moves at half speed for 5 seconds (a clock next to
 their tag shows the time left). It can't be refreshed, and can't be applied
@@ -122,7 +124,18 @@ again for 3 seconds after it ends.
 ## Combos
 
 A combo is every hit you land while your opponent is in hitstun or stunned.
-It ends the moment they can act again. To stop combos going on forever:
+It ends the moment they can act again.
+
+- **Cancels:** once an attack has hit (not on a miss, not on a shield), you
+  can cut the rest of it short:
+  - **Jab** cancels into **neutral special** or **side strong**.
+  - **Neutral special** cancels into **side strong**.
+  - **Any attack** that hits can be cancelled into a **dash** (in the air,
+    this uses your air dash).
+
+  So jab, neutral special, side strong is a chain.
+
+To stop combos going on forever:
 
 - **Combo scaling:** each hit after the first in a combo gives 10% less
   hitstun, down to 40%, so long combos get harder to keep going.

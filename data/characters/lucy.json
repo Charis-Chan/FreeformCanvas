@@ -44,6 +44,8 @@
 	// opener: "None", "Stun" or "Slow" (not applied on hit yet)
 	// Knockback = base_knockback + knockback_growth x (victim's damage / 100), in pixels per tick.
 	// angle: launch direction in degrees. 0 = straight forward, 45 = up and forward, 90 = straight up, -90 = straight down.
+	// cancel_into: once this move hits, pressing one of these moves cancels into it (lighter into heavier).
+	// Any move that hits can also be cancelled into a dash.
 	"moves": {
 		"Jab":{
 			"startup": 4,
@@ -54,7 +56,8 @@
 			"base_knockback": 3,
 			"knockback_growth": 3,
 			"angle": 30,
-			"opener": "Stun"
+			"opener": "Stun",
+			"cancel_into": {"Neutral_Special": true, "Side_Strong": true}
 		},
 		"Side_Strong":{
 			"startup": 15,
@@ -76,7 +79,8 @@
 			"base_knockback": 5,
 			"knockback_growth": 8,
 			"angle": 45,
-			"opener": "Stun"
+			"opener": "Stun",
+			"cancel_into": {"Side_Strong": true}
 		},
 		"Forward_Aerial":{
 			"startup": 6, 

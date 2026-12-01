@@ -28,6 +28,7 @@ apply_hit :: proc(attacker, victim: ^Fighter) {
 		block_hit(attacker^, victim, a)
 		return
 	}
+	attacker.hit_confirmed = true // a real hit: the attack can now be cancelled
 
 	// A combo is every hit landed while the victim is in hitstun or stunned;
 	// a hit on a victim who could act starts a new one.
@@ -217,6 +218,7 @@ update_opener_timers :: proc(f: ^Fighter) {
 
 	// The attack decay window runs out.
 	if f.decay_ticks > 0 do f.decay_ticks -= 1
-	// The stun cooldown starts once the last stun is over.
+	// The stun cooldown counts down while not frozen (it's started in
+	// fighter_step when a combo with a stun in it ends).
 	if f.stun_cooldown > 0 && f.state != .Stunned do f.stun_cooldown -= 1
 }

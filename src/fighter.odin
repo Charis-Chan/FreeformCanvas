@@ -126,6 +126,7 @@ Attack_Data :: struct {
 	angle:			  f32,
 	opener:           Opener,
 	landing_lag:      int, // aerials only: ticks you can't act if you land during it
+	cancel_into:      [Move]bool, // moves this one can be cancelled into once it has hit
 }
 
 attack_total_frames :: proc(a: Attack_Data) -> int {
@@ -207,6 +208,7 @@ Fighter :: struct {
 	b_reversed: bool, // already B-reversed during the current attack
 	run_grace:  int,  // ticks a run keeps going with no direction held (see .Run)
 	hit_landed: bool,
+	hit_confirmed: bool, // the current attack hit someone (not a shield): it can be cancelled
 	hitstun_left: int,
 
 	// Stun (Lucy's opener). While stunned, hits don't launch: their launch
@@ -447,6 +449,10 @@ fighter_step :: proc(f: ^Fighter, input: Input, stage: Stage) {
 			f.b_reversed = true
 		}
 
+		if f.hit_confirmed && try_cancel(f, pressed, input) {
+			break
+		}
+
 		if f.grounded {
 			f.vel.x = 0
 		} else {
@@ -460,6 +466,10 @@ fighter_step :: proc(f: ^Fighter, input: Input, stage: Stage) {
 		f.vel.x = move_toward(f.vel.x, 0, f.rules.knockback_friction)
 		f.hitstun_left -= 1
 		if f.hitstun_left <= 0{
+			// The combo is over. If it stunned this fighter, stun can't be
+			// used on it again until the cooldown runs out, so a new combo
+			// can't open with a stun straight away.
+			if f.stuns_this_combo > 0 do f.stun_cooldown = f.rules.stun_cooldown_ticks
 			f.spiked = false
 			set_state(f, .Idle if f.grounded else .Airborne)
 		}
@@ -533,8 +543,10 @@ fighter_step :: proc(f: ^Fighter, input: Input, stage: Stage) {
 	}
 	prev_feet_y := f.pos.y
 	move_against_walls(f, stage)
-	// No dropping through platforms while in hitstun (you have no control).
-	land_on_platforms(f, stage, prev_feet_y, drop_through = .Down in input && f.state != .Hitstun)
+	// Dropping through a thin platform takes a fresh press of Down, so
+	// holding Down from before you landed (say, from a downward air dash)
+	// doesn't drop you. Never in hitstun (no control) or during a dash.
+	land_on_platforms(f, stage, prev_feet_y, drop_through = .Down in pressed && f.state != .Hitstun && f.state != .Dash)
 
 	// Walked off an edge.
 	if !f.grounded && (f.state == .Idle || f.state == .Walk || f.state == .Run || f.state == .Run_Turnaround || f.state == .Jump_Squat || f.state == .Landing) {
@@ -571,11 +583,34 @@ start_dash :: proc(f: ^Fighter, input: Input) {
 try_start_attack :: proc(f: ^Fighter, pressed, held: Input) -> bool {
 	move, ok := select_move(f.grounded, pressed, held)
 	if !ok do return false
+	start_attack(f, move)
+	return true
+}
+
+start_attack :: proc(f: ^Fighter, move: Move) {
 	f.move = move
 	f.b_reversed = false
 	f.hit_landed = false
-	set_state(f, .Attack)
-	return true
+	f.hit_confirmed = false
+	f.state = .Attack
+	f.state_frame = 0 // from the start, even when cancelling one attack into another
+}
+
+// Once an attack has hit someone, the rest of it can be cancelled: into a
+// dash, or into one of the moves listed in its cancel_into (lighter into
+// heavier, e.g. jab into side strong).
+try_cancel :: proc(f: ^Fighter, pressed, held: Input) -> bool {
+	if .Dash in pressed && f.dash_cooldown == 0 && (f.grounded || f.air_dashes_left > 0) {
+		if !f.grounded do f.air_dashes_left -= 1
+		start_dash(f, held)
+		return true
+	}
+	next, ok := select_move(f.grounded, pressed, held)
+	if ok && f.character.moves[f.move].cancel_into[next] {
+		start_attack(f, next)
+		return true
+	}
+	return false
 }
 
 air_drift :: proc(f: ^Fighter, dir: f32) {
