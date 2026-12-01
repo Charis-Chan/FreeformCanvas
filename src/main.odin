@@ -14,7 +14,7 @@ TICK_DT   :: 1.0 / f32(TICK_RATE)
 main :: proc() {
 	rl.SetConfigFlags({.VSYNC_HINT})
 	rl.InitWindow(SCREEN_WIDTH, SCREEN_HEIGHT, "Freeform Canvas")
-	rl.SetExitKey(.KEY_NULL) // Esc is handled by the game (back on the controls screen, quit elsewhere)
+	rl.SetExitKey(.KEY_NULL) // Esc is handled by the game (back in menus, pause in a match, quit on the title)
 	defer rl.CloseWindow()
 	rl.InitAudioDevice()
 	defer rl.CloseAudioDevice()
@@ -49,5 +49,8 @@ main :: proc() {
 		// `game` and `assets` are passed by value: Odin parameters are
 		// read-only, so the compiler guarantees render cannot change them.
 		render(game, assets)
+
+		// Text built with fmt.ctprintf this frame (see draw_results).
+		free_all(context.temp_allocator)
 	}
 }

@@ -462,8 +462,9 @@ Keep F2 on.
 3. **Restarting:** jab, then jab again before 1 s is up: the freeze starts
    over. Jab, then forward air (no stun): it doesn't start over.
 4. **Launch:** jab, then side strong while he's frozen: when the stun ends,
-   he flies as hard as the side strong. Side strong, then jab: he flies as
-   weakly as the jab.
+   he flies as hard as the side strong. Neutral special, then jab: he flies
+   as weakly as the jab. (Side strong itself doesn't stun, so on its own it
+   launches him straight away.)
 5. **The cap:** keep stunning in one combo. The 6th stun move hits normally,
    then stun works again a little after the combo ends.
 6. **Slow:** as David (VERSUS, player 2), jab Lucy. She's tinted blue, the

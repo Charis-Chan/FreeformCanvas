@@ -3,8 +3,8 @@
 The CPU plays player 2 when **VS CPU** is chosen on the title screen. The code
 is in `src/cpu.odin`, and its tuning is in `data/cpu.json` (F5 reloads it).
 
-**Level:** on the title screen, with VS CPU selected, A / D (or the arrow
-keys) set the CPU's level from 1 to 10. It's shown next to the CPU's name in
+**Level:** on character select, once player 1 has locked in their own
+character, W / S set the CPU's level from 1 to 10 (and A / D its character). It's shown next to the CPU's name in
 the match. See [Levels](#levels) below.
 
 ## How it plugs into the game
@@ -202,6 +202,6 @@ at every level:
   time.
 - Levels 1 to 4 react too slowly to block side strong at all. That's
   intended: on those levels it loses to a well-timed side strong.
-- A fighter that's stunned can't shield or move, so once Lucy's side strong
-  lands, the rest of that stun combo (up to 5 stuns) can't be escaped by the
-  CPU, or by a player.
+- A fighter that's stunned can't shield or move, so the CPU can't escape a
+  stun combo once it starts (nor can a player). Lucy's side strong doesn't
+  stun, so it no longer chains into itself.

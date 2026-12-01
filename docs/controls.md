@@ -16,17 +16,36 @@ Knock your opponent off the stage until they run out of stocks (lives).
 On the title screen, choose with **W / S** (or the **arrow keys**) and press
 **Enter**:
 
-- **VS CPU**: you play Lucy (player 1) against the computer, who plays David.
-  With VS CPU selected, **A / D** (or the left / right arrows) set the CPU's
-  level from 1 (easiest) to 10 (hardest). Higher levels react faster,
-  shield your attacks, punish your misses, and wait just outside your reach.
+- **VS CPU**: you (player 1) against the computer.
 - **VERSUS**: two players on one keyboard.
 - **CONTROLS**: shows each player's keys (switch between P1 and P2 with
   A / D or the arrow keys; Enter or Esc goes back).
 
-After a match, press **Enter** on the results screen to return to the title
-screen. **Esc** closes the game (except on the controls screen, where it goes
-back).
+### Character select
+
+Both players pick from Lucy and David (both picking the same one is fine).
+
+- **VERSUS:** each player changes their pick with left / right and locks it
+  in with their **Attack** key (P1: P, P2: Comma). **Special** (P1: O,
+  P2: M) unlocks it to change again. The match starts when both are locked
+  in.
+- **VS CPU:** player 1 picks their own character (A / D, then **P** or
+  **Enter** to lock in), then the CPU's: **A / D** for its character,
+  **W / S** for its level from 1 (easiest) to 10 (hardest), then **P** or
+  **Enter** to start. **O** goes back to your own pick. Higher levels react
+  faster, shield your attacks, punish your misses, and wait just outside
+  your reach.
+- **Esc** unlocks everyone, or goes back to the title if nobody is locked in.
+
+### During and after a match
+
+- **Esc** pauses. The pause menu has Resume, Controls, Restart match,
+  Character select and Quit to title (W / S and Enter). Esc again resumes.
+- The **results screen** shows the winner and, for each player, KOs, falls
+  (stocks lost without being hit in the last 4 seconds), damage dealt and
+  taken, and their biggest combo. Then choose Rematch (same characters),
+  Character select, or Title. Esc goes to the title.
+- **Esc on the title screen** closes the game. It's the only place it does.
 
 ## Controls
 
@@ -114,7 +133,7 @@ back).
 |---|---|---|
 | Style | Fast: high run and air speed | Heavy: slower, falls faster |
 | Gimmick | **Stun**: some hits stun the opponent | **Slow**: some hits put the opponent in slow motion |
-| Moves with the gimmick | Jab, side strong, neutral special, up aerial | Jab, neutral special, up aerial |
+| Moves with the gimmick | Jab, neutral special, up aerial | Jab, neutral special, up aerial |
 
 **Stun:** the opponent is frozen in place for 1 second, in the air too, and
 vibrates. Hitting them again with a stun move restarts the freeze. Every hit
@@ -166,5 +185,5 @@ For testing, not part of the final game.
 
 | Key | What it does |
 |---|---|
-| F2 | Show / hide hitboxes and body boxes (on by default). In VS CPU it also shows the CPU's current state above its head. Also shows each player's combo (hits and hitstun %) and attack decay on their side of the screen. |
+| F2 | Show / hide hitboxes and body boxes (off by default). In VS CPU it also shows the CPU's current state above its head. Also shows each player's combo (hits and hitstun %) and attack decay on their side of the screen. |
 | F5 | Reload all data files (character stats, moves, stage, rules, CPU) without restarting |

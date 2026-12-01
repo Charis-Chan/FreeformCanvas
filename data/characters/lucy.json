@@ -68,7 +68,7 @@
 			"base_knockback": 5,
 			"knockback_growth": 10,
 			"angle": 40,
-			"opener": "Stun"
+			"opener": "None" // no stun: it's her kill move, and a stun let it chain into itself
 		},
 		"Neutral_Special":{
 			"startup": 7, 

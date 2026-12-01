@@ -1,5 +1,6 @@
 package main
 
+import "core:fmt"
 import rl "vendor:raylib"
 
 // Pass 2: drawing only. Everything here reads the game; nothing changes it.
@@ -68,6 +69,26 @@ TITLE_LABELS := [Title_Choice]cstring {
 	.Controls = "CONTROLS",
 }
 
+PAUSE_LABELS := [Pause_Choice]cstring {
+	.Resume        = "RESUME",
+	.Controls      = "CONTROLS",
+	.Restart       = "RESTART MATCH",
+	.Char_Select   = "CHARACTER SELECT",
+	.Quit_To_Title = "QUIT TO TITLE",
+}
+
+RESULTS_LABELS := [Results_Choice]cstring {
+	.Rematch     = "REMATCH",
+	.Char_Select = "CHARACTER SELECT",
+	.Title       = "TITLE",
+}
+
+// Shown on character select under each character's name.
+CHARACTER_BLURBS := [Character_Id][2]cstring {
+	.Lucy  = {"Fast: high run and air speed", "Stun: jab, neutral special, up air"},
+	.David = {"Heavy: slower, falls faster", "Slow: jab, neutral special, up air"},
+}
+
 CPU_STATE_LABELS := [Cpu_State]cstring {
 	.Approach = "APPROACH",
 	.Space    = "SPACING",
@@ -90,25 +111,18 @@ render :: proc(game: Game, assets: Assets) {
 	case .Title:
 		draw_text_centered(assets, "FREEFORM CANVAS", 240, 72, rl.RAYWHITE)
 		for choice in Title_Choice {
-			label := TITLE_LABELS[choice]
-			if choice == .Vs_Cpu do label = rl.TextFormat("VS CPU  LV %d", game.cpu_level)
-			y := 360 + f32(int(choice)) * 44
-			if choice == game.title_choice {
-				draw_text_centered(assets, rl.TextFormat("> %s <", label), y, 32, PLAYER_COLORS[0])
-			} else {
-				draw_text_centered(assets, label, y, 32, rl.RAYWHITE)
-			}
+			draw_menu_item(assets, TITLE_LABELS[choice], 360 + f32(int(choice)) * 44, choice == game.title_choice)
 		}
-		draw_text_centered(assets, "W/S to choose, A/D to change the CPU level, ENTER to select, ESC to quit", 510, 20, rl.RAYWHITE)
+		draw_text_centered(assets, "W/S to choose, ENTER to select, ESC to quit", 510, 20, rl.RAYWHITE)
 	case .Controls:
 		draw_controls(game, assets)
+	case .Char_Select:
+		draw_char_select(game, assets)
 	case .Match:
 		draw_match(game, assets)
+		if game.paused do draw_pause_menu(game, assets)
 	case .Results:
-		winner := rl.TextFormat("PLAYER %d WINS", game.winner + 1)
-		if game.mode == .Vs_Cpu && game.winner == 1 do winner = "CPU WINS"
-		draw_text_centered(assets, winner, 260, 64, PLAYER_COLORS[game.winner])
-		draw_text_centered(assets, "Press ENTER to return to title", 360, 28, rl.RAYWHITE)
+		draw_results(game, assets)
 	}
 
 	if game.reload_message_left > 0 {
@@ -188,8 +202,7 @@ draw_match :: proc(game: Game, assets: Assets) {
 	for f, i in game.fighters {
 		x := f32(40 + i * 900)
 		rl.DrawRectangleRec({x - 12, 592, 300, 110}, HUD_PANEL_COLOR)
-		name := rl.TextFormat("P%d %s", i + 1, f.character.display_name)
-		if i == 1 && game.mode == .Vs_Cpu do name = rl.TextFormat("CPU LV%d %s", game.cpu_level, f.character.display_name)
+		name := rl.TextFormat("%s %s", player_name(game, i), f.character.display_name)
 		draw_text(assets, name, x, 600, 30, PLAYER_COLORS[i])
 		draw_text(assets, rl.TextFormat("%.0f%%   stocks: %d", f.damage, f.stocks), x, 640, 22, rl.RAYWHITE)
 		if f.state == .Stunned {
@@ -200,7 +213,11 @@ draw_match :: proc(game: Game, assets: Assets) {
 			draw_text(assets, rl.TextFormat("SLOWED %.1fs", f32(f.slow_left) / TICK_RATE), x, 670, 18, rl.SKYBLUE)
 		}
 	}
-	draw_text_centered(assets, "F2: show boxes   F5: reload data   (debug)", 694, 16, rl.RAYWHITE)
+	if game.show_boxes {
+		draw_text_centered(assets, "F2: hide boxes   F5: reload data   (debug)", 694, 16, rl.RAYWHITE)
+	} else {
+		draw_text_centered(assets, "ESC: pause", 694, 16, rl.RAYWHITE)
+	}
 }
 
 draw_fighter :: proc(f: Fighter, player: int, assets: Assets, show_boxes: bool) {
@@ -469,3 +486,142 @@ key_name :: proc(key: rl.KeyboardKey) -> cstring {
 	return "?"
 }
 
+
+// ---------------------------------------------------------------------------
+// Menus: character select, pause, results.
+// ---------------------------------------------------------------------------
+
+// "P1", "P2", or "CPU LV5" for the CPU in VS CPU.
+player_name :: proc(game: Game, player: int) -> cstring {
+	if player == 1 && game.mode == .Vs_Cpu do return rl.TextFormat("CPU LV%d", game.cpu_level)
+	return rl.TextFormat("P%d", player + 1)
+}
+
+// One line of a vertical menu, highlighted when selected.
+draw_menu_item :: proc(assets: Assets, label: cstring, y: f32, selected: bool) {
+	if selected {
+		draw_text_centered(assets, rl.TextFormat("> %s <", label), y, 32, PLAYER_COLORS[0])
+	} else {
+		draw_text_centered(assets, label, y, 32, rl.RAYWHITE)
+	}
+}
+
+// A character drawn large: their idle art, or the placeholder in the
+// player's colour for a character with no art yet.
+draw_portrait :: proc(assets: Assets, id: Character_Id, feet: Vec2, facing: f32, color: rl.Color) {
+	art := assets.character_sprites[id][.Idle]
+	if rl.IsTextureValid(art.texture) {
+		art.scale *= 1.6
+		draw_sprite(art, 0, feet, facing, rl.WHITE)
+	} else {
+		placeholder := assets.fighter_sprite
+		placeholder.scale *= 1.6
+		draw_sprite(placeholder, 0, feet, facing, color)
+	}
+}
+
+draw_char_select :: proc(game: Game, assets: Assets) {
+	rl.DrawRectangleRec({0, 0, SCREEN_WIDTH, 72}, HUD_PANEL_COLOR)
+	draw_text(assets, "CHOOSE YOUR FIGHTER", 40, 18, 38, rl.RAYWHITE)
+	mode: cstring = "VS CPU" if game.mode == .Vs_Cpu else "VERSUS"
+	mode_w := rl.MeasureTextEx(assets.font, mode, 30, TEXT_SPACING).x
+	draw_text(assets, mode, SCREEN_WIDTH - 40 - mode_w, 22, 30, rl.RAYWHITE)
+
+	for side in 0 ..< 2 {
+		card := rl.Rectangle{f32(120 + side * 560), 100, 480, 480}
+		color := PLAYER_COLORS[side]
+		ready := game.ready[side]
+		// In VS CPU the CPU's card is only being picked once P1 is ready.
+		choosing := !ready && (game.mode == .Versus || side == 0 || game.ready[0])
+
+		rl.DrawRectangleRounded(card, 0.06, 8, HUD_PANEL_COLOR)
+		outline := color if choosing || ready else rl.Color{color.r / 2, color.g / 2, color.b / 2, 255}
+		rl.DrawRectangleRoundedLinesEx(card, 0.06, 8, 4 if choosing else 2, outline)
+
+		draw_text(assets, player_name(game, side), card.x + 24, card.y + 18, 32, color)
+
+		id := game.picks[side]
+		facing: f32 = 1 if side == 0 else -1
+		draw_portrait(assets, id, {card.x + card.width / 2, card.y + 330}, facing, color)
+
+		name := rl.TextFormat("%s", game.characters[id].display_name)
+		if choosing do name = rl.TextFormat("<   %s   >", game.characters[id].display_name)
+		name_w := rl.MeasureTextEx(assets.font, name, 40, TEXT_SPACING).x
+		draw_text(assets, name, card.x + (card.width - name_w) / 2, card.y + 345, 40, rl.RAYWHITE)
+		for line, row in CHARACTER_BLURBS[id] {
+			w := rl.MeasureTextEx(assets.font, line, 20, TEXT_SPACING).x
+			draw_text(assets, line, card.x + (card.width - w) / 2, card.y + 400 + f32(row) * 28, 20, rl.RAYWHITE)
+		}
+
+		if ready {
+			banner := rl.Rectangle{card.x, card.y + 66, card.width, 60}
+			rl.DrawRectangleRec(banner, {color.r, color.g, color.b, 220})
+			w := rl.MeasureTextEx(assets.font, "READY", 48, TEXT_SPACING).x
+			draw_text(assets, "READY", banner.x + (banner.width - w) / 2, banner.y + 6, 48, rl.RAYWHITE)
+		}
+	}
+
+	help: cstring
+	if game.mode == .Versus {
+		help = "P1: A/D to pick, P to lock in, O to change     P2: arrows to pick, Comma to lock in, M to change"
+	} else if !game.ready[0] {
+		help = "A/D to pick, P or ENTER to lock in"
+	} else {
+		help = "CPU: A/D to pick its character, W/S to change its level, P or ENTER to start, O to go back"
+	}
+	draw_text_centered(assets, help, 610, 20, rl.RAYWHITE)
+	draw_text_centered(assets, "ESC: back to title", 650, 18, rl.RAYWHITE)
+}
+
+draw_pause_menu :: proc(game: Game, assets: Assets) {
+	rl.DrawRectangleRec({0, 0, SCREEN_WIDTH, SCREEN_HEIGHT}, {0, 0, 0, 150})
+	panel := rl.Rectangle{SCREEN_WIDTH / 2 - 300, 150, 600, 470}
+	rl.DrawRectangleRounded(panel, 0.08, 8, {20, 20, 28, 235})
+	draw_text_centered(assets, "PAUSED", 180, 56, rl.RAYWHITE)
+	for choice in Pause_Choice {
+		draw_menu_item(assets, PAUSE_LABELS[choice], 270 + f32(int(choice)) * 48, choice == game.pause_choice)
+	}
+	draw_text_centered(assets, "W/S to choose, ENTER to select, ESC to resume", 575, 20, rl.RAYWHITE)
+}
+
+draw_results :: proc(game: Game, assets: Assets) {
+	w := game.winner
+	winner := rl.TextFormat("%s WINS", player_name(game, w))
+	draw_text_centered(assets, winner, 60, 64, PLAYER_COLORS[w])
+	draw_text_centered(assets, rl.TextFormat("%s", game.fighters[w].character.display_name), 135, 30, rl.RAYWHITE)
+
+	// One column per player: the winner's art and their numbers.
+	rows := [?]cstring{"KOs", "Falls", "Damage dealt", "Damage taken", "Biggest combo"}
+	for i in 0 ..< 2 {
+		x := f32(200 + i * 560)
+		color := PLAYER_COLORS[i]
+		panel := rl.Rectangle{x - 40, 190, 440, 300}
+		rl.DrawRectangleRounded(panel, 0.06, 8, HUD_PANEL_COLOR)
+		if i == w do rl.DrawRectangleRoundedLinesEx(panel, 0.06, 8, 4, color)
+		title := rl.TextFormat("%s %s", player_name(game, i), game.fighters[i].character.display_name)
+		draw_text(assets, title, x, 205, 28, color)
+
+		st := game.stats[i]
+		// fmt.ctprintf, not rl.TextFormat: TextFormat reuses a few shared
+		// buffers, so five at once overwrite each other. (main frees the
+		// temp memory every frame.)
+		values := [?]cstring {
+			fmt.ctprintf("%d", st.kos),
+			fmt.ctprintf("%d", st.falls),
+			fmt.ctprintf("%.0f%%", st.damage_dealt),
+			fmt.ctprintf("%.0f%%", st.damage_taken),
+			fmt.ctprintf("%d hits", st.biggest_combo),
+		}
+		for label, row in rows {
+			y := 260 + f32(row) * 42
+			draw_text(assets, label, x, y, 24, rl.RAYWHITE)
+			vw := rl.MeasureTextEx(assets.font, values[row], 24, TEXT_SPACING).x
+			draw_text(assets, values[row], x + 360 - vw, y, 24, rl.RAYWHITE)
+		}
+	}
+
+	for choice in Results_Choice {
+		draw_menu_item(assets, RESULTS_LABELS[choice], 520 + f32(int(choice)) * 44, choice == game.results_choice)
+	}
+	draw_text_centered(assets, "W/S to choose, ENTER to select, ESC for title", 666, 18, rl.RAYWHITE)
+}

@@ -28,7 +28,7 @@ moving out. Stretch is only touched after Core is done and CP6 has passed.
 | Defense | Shield (Rivals-style): ground only, cracks as it blocks hits and as it's held (breaks after about 4 s of holding), breaking pops you up with no control until you land; jump out of shield; blocked hits apply no Stun or Slow |
 | Content | 1 stage (main platform solid on its sides and underside; thin platforms one-way) |
 | Modes | Versus (local), vs CPU |
-| AI | CPU opponent (state machine; steering + recovery to stage); levels 1 to 10, picked on the title screen (reaction time, shielding, punishing misses, spacing, recovery) |
+| AI | CPU opponent (state machine; steering + recovery to stage); levels 1 to 10, picked on character select (reaction time, shielding, punishing misses, spacing, recovery) |
 
 ## Polish — needed to look "Steam ready"
 
@@ -40,7 +40,7 @@ moving out. Stretch is only touched after Core is done and CP6 has passed.
 | Pause menu |
 | Character select screen |
 | Consistent art style |
-| Results screen (basic version exists) |
+| Results screen |
 
 ## Stretch — only if ahead after CP6
 
@@ -101,3 +101,5 @@ moving out. Stretch is only touched after Core is done and CP6 has passed.
 - Dec 1: Hitstop (both fighters freeze briefly on a hit, longer for harder moves) and screenshake (hard hits, shield breaks, KOs) built, from Polish. Rebindable controls added to Stretch.
 - Dec 1: In-game controls screen (from playtest 2): CONTROLS on the title menu shows each player's keys as key caps grouped like Super Smash Flash 2's controls menu (view only; rebinding stays in Stretch).
 - Dec 1: CPU levels 1 to 10 (from playtest 1), picked on the title screen with A/D and shown in the HUD. The CPU now shields attacks it sees coming, punishes misses and blocked attacks, waits outside your reach before going in, and sometimes jumps in; how often, and how fast it reacts, depends on the level. Lower levels double jump later when close to the edge (never so late they fall).
+- Dec 1: Lucy's side strong no longer stuns (playtest: stun too strong). It's her kill move, and with stun one side strong could chain into up to 5 more while the opponent was frozen. Her stun moves are now jab, neutral special and up aerial.
+- Dec 1: Pause menu, character select and results screen built (from Polish). Esc pauses a match (Resume, Controls, Restart, Character select, Quit to title) and only quits from the title. Character select: both players pick Lucy or David side by side; in VS CPU player 1 also picks the CPU's character and level (the level moved here from the title screen). Results: winner, then each player's KOs, falls, damage dealt and taken, and biggest combo, with Rematch / Character select / Title. Debug boxes (F2) are now off by default.
