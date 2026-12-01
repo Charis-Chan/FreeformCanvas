@@ -43,6 +43,7 @@ Game :: struct {
 	controls_player: int,  // whose keys the controls screen shows (0 or 1)
 	quit:            bool, // Esc on the title screen or in a match
 	cpu:      Cpu, // drives player 2 in .Vs_Cpu
+	cpu_level: int, // 1..CPU_LEVELS, chosen on the title screen
 
 	// Loaded from data/ once at startup, replaced in place by F5.
 	// Fighters point at these, so they always see the latest values.
@@ -62,7 +63,7 @@ Game :: struct {
 	prev_reload:  bool,
 	prev_boxes:   bool,
 	prev_menu:    bool, // up/down on the title screen
-	prev_side:    bool, // left/right on the controls screen
+	prev_side:    bool, // left/right on the controls screen and the CPU level
 	prev_back:    bool, // Esc
 }
 
@@ -84,6 +85,7 @@ game_init :: proc() -> (g: Game, ok: bool) {
 	cpu_config, cpu_ok := load_cpu_config(CPU_FILE)
 	if !cpu_ok do return
 	g.cpu_config = cpu_config
+	g.cpu_level = cpu_config.default_level
 
 	g.state = .Title
 	g.show_boxes = true // on by default while collision is being built
@@ -97,7 +99,7 @@ start_match :: proc(g: ^Game) {
 		facing: f32 = 1 if i == 0 else -1
 		g.fighters[i] = fighter_make(character, &g.rules, g.stage.spawns[i], facing)
 	}
-	g.cpu = {}
+	g.cpu = {entered = true}
 	g.shake_left = 0
 	g.state = .Match
 }
@@ -164,6 +166,14 @@ game_update :: proc(g: ^Game) {
 			g.title_choice = Title_Choice((int(g.title_choice) + step + count) % count)
 		}
 		g.prev_menu = up || down
+		// Left/right (A/D or arrows) on VS CPU changes the CPU's level.
+		left := rl.IsKeyDown(.A) || rl.IsKeyDown(.LEFT)
+		right := rl.IsKeyDown(.D) || rl.IsKeyDown(.RIGHT)
+		if (left || right) && !g.prev_side && g.title_choice == .Vs_Cpu {
+			step := -1 if left else 1
+			g.cpu_level = clamp(g.cpu_level + step, 1, CPU_LEVELS)
+		}
+		g.prev_side = left || right
 		if back_pressed do g.quit = true
 		if confirm_pressed {
 			switch g.title_choice {
@@ -197,7 +207,7 @@ match_update :: proc(g: ^Game) {
 	for &f, i in g.fighters {
 		input := read_input(g.bindings[i])
 		if i == 1 && g.mode == .Vs_Cpu {
-			input = cpu_update(&g.cpu, f, g.fighters[0], g.stage, g.cpu_config)
+			input = cpu_update(&g.cpu, f, g.fighters[0], g.stage, cpu_settings(g.cpu_config, g.cpu_level))
 		}
 		fighter_update(&f, input, g.stage)
 

@@ -166,15 +166,67 @@ load_rules :: proc(path: string) -> (rules: Rules, ok: bool) {
 	return rules, true
 }
 
+// The per-level lists in cpu.json, read as plain lists to check their
+// length: a missing or short list would otherwise load as zeros without
+// any error, quietly breaking the higher levels.
+Cpu_Level_Lists :: struct {
+	reaction_ticks, aggression, retreat_ticks, shield_chance, punish_chance,
+	spacing_chance, hesitate_chance, recovery_skill: []f32,
+}
+
 load_cpu_config :: proc(path: string) -> (c: Cpu_Config, ok: bool) {
+	lists: Cpu_Level_Lists
+	defer {
+		delete(lists.reaction_ticks); delete(lists.aggression); delete(lists.retreat_ticks)
+		delete(lists.shield_chance); delete(lists.punish_chance); delete(lists.spacing_chance)
+		delete(lists.hesitate_chance); delete(lists.recovery_skill)
+	}
+	if !load_json_file(path, &lists) do return
+	lengths := [?]struct { name: string, count: int } {
+		{"reaction_ticks", len(lists.reaction_ticks)},
+		{"aggression", len(lists.aggression)},
+		{"retreat_ticks", len(lists.retreat_ticks)},
+		{"shield_chance", len(lists.shield_chance)},
+		{"punish_chance", len(lists.punish_chance)},
+		{"spacing_chance", len(lists.spacing_chance)},
+		{"hesitate_chance", len(lists.hesitate_chance)},
+		{"recovery_skill", len(lists.recovery_skill)},
+	}
+	for list in lengths {
+		if list.count != CPU_LEVELS {
+			fmt.eprintf("%s - %s has %d values; it needs %d, one per level (missing or misspelled?)\n", path, list.name, list.count, CPU_LEVELS)
+			return
+		}
+	}
+
 	if !load_json_file(path, &c) do return
-	if c.reaction_ticks < 0 || c.reaction_ticks > MAX_REACTION_TICKS {
-		fmt.eprintln(path, "- reaction_ticks must be between 0 and", MAX_REACTION_TICKS)
+	if c.default_level < 1 || c.default_level > CPU_LEVELS {
+		fmt.eprintln(path, "- default_level must be between 1 and", CPU_LEVELS, "(misspelled key?)")
 		return
 	}
-	if c.attack_range <= 0 || c.aggression < 0 || c.aggression > 1 {
-		fmt.eprintln(path, "- attack_range must be above 0 and aggression between 0 and 1 (misspelled key?)")
+	if c.attack_range <= 0 || c.dash_distance <= 0 {
+		fmt.eprintln(path, "- attack_range and dash_distance must be above 0 (misspelled key?)")
 		return
+	}
+	// Each per-level list needs all its values: a short list leaves the
+	// higher levels at 0, which would make the "hardest" levels the easiest.
+	for level in 0 ..< CPU_LEVELS {
+		if c.reaction_ticks[level] < 0 || c.reaction_ticks[level] > MAX_REACTION_TICKS {
+			fmt.eprintln(path, "- reaction_ticks must be between 0 and", MAX_REACTION_TICKS)
+			return
+		}
+		if c.retreat_ticks[level] <= 0 {
+			fmt.eprintln(path, "- retreat_ticks must all be above 0")
+			return
+		}
+		chances := [?]f32{c.aggression[level], c.shield_chance[level], c.punish_chance[level],
+			c.spacing_chance[level], c.hesitate_chance[level], c.recovery_skill[level]}
+		for chance in chances {
+			if chance < 0 || chance > 1 {
+				fmt.eprintln(path, "- aggression, the chances and recovery_skill must be between 0 and 1")
+				return
+			}
+		}
 	}
 	return c, true
 }

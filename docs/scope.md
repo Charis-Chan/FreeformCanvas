@@ -28,7 +28,7 @@ moving out. Stretch is only touched after Core is done and CP6 has passed.
 | Defense | Shield (Rivals-style): ground only, cracks as it blocks hits and as it's held (breaks after about 4 s of holding), breaking pops you up with no control until you land; jump out of shield; blocked hits apply no Stun or Slow |
 | Content | 1 stage (main platform solid on its sides and underside; thin platforms one-way) |
 | Modes | Versus (local), vs CPU |
-| AI | CPU opponent (state machine; steering + recovery to stage) |
+| AI | CPU opponent (state machine; steering + recovery to stage); levels 1 to 10, picked on the title screen (reaction time, shielding, punishing misses, spacing, recovery) |
 
 ## Polish — needed to look "Steam ready"
 
@@ -58,6 +58,13 @@ moving out. Stretch is only touched after Core is done and CP6 has passed.
 | Attacks | Dash attack |
 | Movement | Grounded backdash (Street Fighter style): dashing away keeps your facing |
 | Combat | Per-move hurtbox changes (e.g. an extended limb can be hit during a slow attack's startup) |
+| AI | CPU combos: per-character follow-up routes in data (e.g. Lucy: jab → neutral special → side strong cancels; down air → ground bounce → up air), used when a hit lands instead of picking the next attack at random |
+
+## After the game is done — side projects, not part of the course scope
+
+| Area | Idea |
+|---|---|
+| AI | Train a CPU with reinforcement learning (self-play), for fun. The game logic already runs without a window, much faster than real time, so it can be the training environment. Needs: a Python training setup connected to the game, reward design, hours to days of training, and the trained network's weights exported and run in Odin. Only once frame data stops changing: any retuning means retraining. Keep the scripted CPU as the real opponent. |
 
 ## Controls
 
@@ -93,3 +100,4 @@ moving out. Stretch is only touched after Core is done and CP6 has passed.
 - Dec 1: Stun cooldown now starts whenever a combo with a stun in it ends (not only after the 5th stun). Dropping through a thin platform needs a fresh press of Down while standing, so downward air dashes land on thin platforms.
 - Dec 1: Hitstop (both fighters freeze briefly on a hit, longer for harder moves) and screenshake (hard hits, shield breaks, KOs) built, from Polish. Rebindable controls added to Stretch.
 - Dec 1: In-game controls screen (from playtest 2): CONTROLS on the title menu shows each player's keys as key caps grouped like Super Smash Flash 2's controls menu (view only; rebinding stays in Stretch).
+- Dec 1: CPU levels 1 to 10 (from playtest 1), picked on the title screen with A/D and shown in the HUD. The CPU now shields attacks it sees coming, punishes misses and blocked attacks, waits outside your reach before going in, and sometimes jumps in; how often, and how fast it reacts, depends on the level. Lower levels double jump later when close to the edge (never so late they fall).

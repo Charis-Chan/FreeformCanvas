@@ -1,8 +1,19 @@
 // CPU opponent tuning. Ticks are 1/60 s. Press F5 to reload while playing.
+// The level (1 to 10) is picked on the title screen with A/D on VS CPU.
+// Lists in [ ] have one value per level: level 1 first, level 10 last.
 {
-	"reaction_ticks": 12,  // how late it sees what you do (12 = 0.2 s). Lower = harder
+	"default_level": 5,
 	"attack_range": 90,    // horizontal distance at which it starts an attack
-	"aggression": 0.6,     // 0..1: chance to keep attacking instead of backing off after an attack
-	"retreat_ticks": 30,   // how long it backs off for
 	"dash_distance": 300,  // dashes toward you when farther than this
+	"space_margin": 25,    // when spacing, how far outside your reach it waits
+
+	//                  lv  1     2     3     4     5     6     7     8     9    10
+	"reaction_ticks":   [  28,   24,   20,   16,   13,   11,    9,    7,    5,    2], // how late it sees what you do. Lower = harder
+	"aggression":       [ 0.3, 0.35,  0.4, 0.45,  0.5, 0.55,  0.6, 0.65,  0.7, 0.75], // chance to keep attacking instead of backing off
+	"retreat_ticks":    [  50,   45,   40,   35,   30,   28,   25,   22,   20,   18], // how long it backs off for
+	"shield_chance":    [   0,    0,  0.1,  0.2, 0.35,  0.5, 0.65,  0.8,  0.9,    1], // chance to shield an attack it sees coming
+	"punish_chance":    [   0, 0.05,  0.1,  0.2,  0.3, 0.45,  0.6, 0.75,  0.9,    1], // chance to punish a miss or a blocked attack
+	"spacing_chance":   [   0,    0,  0.1,  0.2,  0.3,  0.4,  0.5,  0.6,  0.7,  0.8], // chance to wait outside your reach instead of walking in
+	"hesitate_chance":  [ 0.6,  0.5,  0.4,  0.3,  0.2, 0.15,  0.1, 0.05,    0,    0], // chance to stand still a moment before approaching
+	"recovery_skill":   [ 0.2,  0.3,  0.4,  0.5,  0.6,  0.7,  0.8,  0.9,    1,    1], // 1 = double jumps early; lower waits longer (always still makes it)
 }

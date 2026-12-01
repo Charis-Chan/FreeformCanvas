@@ -17,6 +17,9 @@ On the title screen, choose with **W / S** (or the **arrow keys**) and press
 **Enter**:
 
 - **VS CPU**: you play Lucy (player 1) against the computer, who plays David.
+  With VS CPU selected, **A / D** (or the left / right arrows) set the CPU's
+  level from 1 (easiest) to 10 (hardest). Higher levels react faster,
+  shield your attacks, punish your misses, and wait just outside your reach.
 - **VERSUS**: two players on one keyboard.
 - **CONTROLS**: shows each player's keys (switch between P1 and P2 with
   A / D or the arrow keys; Enter or Esc goes back).

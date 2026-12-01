@@ -70,7 +70,10 @@ TITLE_LABELS := [Title_Choice]cstring {
 
 CPU_STATE_LABELS := [Cpu_State]cstring {
 	.Approach = "APPROACH",
+	.Space    = "SPACING",
 	.Attack   = "ATTACK",
+	.Block    = "BLOCK",
+	.Punish   = "PUNISH",
 	.Retreat  = "RETREAT",
 	.Recover  = "RECOVER",
 	.Hitstun  = "HITSTUN",
@@ -88,6 +91,7 @@ render :: proc(game: Game, assets: Assets) {
 		draw_text_centered(assets, "FREEFORM CANVAS", 240, 72, rl.RAYWHITE)
 		for choice in Title_Choice {
 			label := TITLE_LABELS[choice]
+			if choice == .Vs_Cpu do label = rl.TextFormat("VS CPU  LV %d", game.cpu_level)
 			y := 360 + f32(int(choice)) * 44
 			if choice == game.title_choice {
 				draw_text_centered(assets, rl.TextFormat("> %s <", label), y, 32, PLAYER_COLORS[0])
@@ -95,7 +99,7 @@ render :: proc(game: Game, assets: Assets) {
 				draw_text_centered(assets, label, y, 32, rl.RAYWHITE)
 			}
 		}
-		draw_text_centered(assets, "W/S to choose, ENTER to select, ESC to quit", 510, 20, rl.RAYWHITE)
+		draw_text_centered(assets, "W/S to choose, A/D to change the CPU level, ENTER to select, ESC to quit", 510, 20, rl.RAYWHITE)
 	case .Controls:
 		draw_controls(game, assets)
 	case .Match:
@@ -185,7 +189,7 @@ draw_match :: proc(game: Game, assets: Assets) {
 		x := f32(40 + i * 900)
 		rl.DrawRectangleRec({x - 12, 592, 300, 110}, HUD_PANEL_COLOR)
 		name := rl.TextFormat("P%d %s", i + 1, f.character.display_name)
-		if i == 1 && game.mode == .Vs_Cpu do name = rl.TextFormat("CPU %s", f.character.display_name)
+		if i == 1 && game.mode == .Vs_Cpu do name = rl.TextFormat("CPU LV%d %s", game.cpu_level, f.character.display_name)
 		draw_text(assets, name, x, 600, 30, PLAYER_COLORS[i])
 		draw_text(assets, rl.TextFormat("%.0f%%   stocks: %d", f.damage, f.stocks), x, 640, 22, rl.RAYWHITE)
 		if f.state == .Stunned {
