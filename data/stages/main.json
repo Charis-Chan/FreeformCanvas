@@ -1,6 +1,6 @@
 {
     "platforms": [
-        { "rect": {"x": 290, "y": 520, "width": 700, "height": 200}, "soft": false},
+        { "rect": {"x": 290, "y": 520, "width": 700, "height": 780}, "soft": false}, // runs down into the blast zone: no going under the stage
         { "rect": {"x": 390, "y": 380, "width": 180, "height": 12}, "soft": true},
         { "rect": {"x": 710, "y": 380, "width": 180, "height": 12}, "soft": true},
         { "rect": {"x": 550, "y": 250, "width": 180, "height": 12}, "soft": true}

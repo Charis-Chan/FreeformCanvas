@@ -31,6 +31,13 @@ apply_hit :: proc(attacker, victim: ^Fighter) {
 	attacker.hit_confirmed = true // a real hit: the attack can now be cancelled
 	set_hitstop(attacker, victim, a.damage, 1)
 
+	// Getting hit gives back the double jump and air dash, so a fighter
+	// knocked off after using them still has a way back.
+	if rules.refresh_on_hit {
+		victim.air_jumps_left = victim.character.stats.max_air_jumps
+		victim.air_dashes_left = victim.character.stats.max_air_dashes
+	}
+
 	// A combo is every hit landed while the victim is in hitstun or stunned;
 	// a hit on a victim who could act starts a new one.
 	if !in_combo(victim^) {
@@ -162,6 +169,33 @@ launch_after_stun :: proc(f: ^Fighter) {
 	set_state(f, .Hitstun)
 	request_shake(f, f.stun_knockback)
 	set_spike(f, f.stun_last_move, direction, f.stun_knockback)
+}
+
+// DI (directional influence): the direction a fighter holds as its hitstop
+// ends (or as its stun ends) bends its launch by up to di_max_degrees. Held
+// at right angles to the launch it bends the most; held along it (or
+// nothing held), not at all. The speed stays the same.
+apply_di :: proc(f: ^Fighter, held: Input) {
+	f.vel = di_launch(f.vel, held, f.rules.di_max_degrees)
+}
+
+// The launch velocity `vel` after DI with `held`.
+di_launch :: proc(vel: Vec2, held: Input, max_degrees: f32) -> Vec2 {
+	d: Vec2
+	if .Left in held do d.x -= 1
+	if .Right in held do d.x += 1
+	if .Up in held do d.y -= 1
+	if .Down in held do d.y += 1
+	speed := linalg.length(vel)
+	if d == {} || speed < 0.01 || max_degrees <= 0 do return vel
+	d = linalg.normalize(d)
+	launch := vel / speed
+	// How far the held direction is to one side of the launch: 1 or -1 at
+	// right angles, 0 along it. The sign says which way to turn.
+	side := launch.x * d.y - launch.y * d.x
+	angle := max_degrees * side * math.RAD_PER_DEG
+	c, s := math.cos(angle), math.sin(angle)
+	return {vel.x * c - vel.y * s, vel.x * s + vel.y * c}
 }
 
 // Remembers a downward launch (a spike), for ground bounce.

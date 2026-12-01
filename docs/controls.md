@@ -85,10 +85,10 @@ Both players pick from Lucy and David (both picking the same one is fine).
 - **Drop through a platform:** press down while standing on one of the thin
   platforms. (Holding down from before you landed, for example after a
   downward air dash, doesn't drop you.) The big main platform is solid.
-- **Walls:** the big main platform is solid all round: you can't go through
-  its sides or jump up through it from underneath. If you're knocked off
-  below its top, double jump up along the wall to get back on. The thin
-  platforms can be jumped up through.
+- **Walls:** the big main platform is solid, and its sides run all the
+  way down into the bottom blast zone, so you can't go through it or under
+  it. If you're knocked off below its top, double jump up along the wall to
+  get back on. The thin platforms can be jumped up through.
 - **Dash:** dashes in the direction you're holding, or the way you're facing
   if you hold nothing. On the ground it's sideways only; in the air (once per
   jump) it goes in any of 8 directions, including straight up and
@@ -160,6 +160,14 @@ It ends the moment they can act again.
 
   So jab, neutral special, side strong is a chain.
 
+- **DI (directional influence):** while you're frozen by a hit, hold a
+  direction to bend your launch by up to 15°. It bends most when you hold
+  at right angles to the launch, and not at all along it. Hold away
+  from your opponent to drift out of combos (like an up air juggle); at
+  high damage, hold toward the stage to survive longer. It works on the
+  launch after a stun too.
+- **Getting hit gives your double jump and air dash back**, so being
+  knocked off after using them doesn't leave you with no way home.
 - **Hit feel:** when a hit connects, both fighters freeze for a split second
   (longer for harder moves), and hard hits, shield breaks and KOs shake the
   screen. Buttons you press during the freeze still count afterwards, so you

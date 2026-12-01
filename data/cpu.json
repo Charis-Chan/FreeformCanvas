@@ -16,4 +16,5 @@
 	"spacing_chance":   [   0,    0,  0.1,  0.2,  0.3,  0.4,  0.5,  0.6,  0.7,  0.8], // chance to wait outside your reach instead of walking in
 	"hesitate_chance":  [ 0.6,  0.5,  0.4,  0.3,  0.2, 0.15,  0.1, 0.05,    0,    0], // chance to stand still a moment before approaching
 	"recovery_skill":   [ 0.2,  0.3,  0.4,  0.5,  0.6,  0.7,  0.8,  0.9,    1,    1], // 1 = double jumps early; lower waits longer (always still makes it)
+	"di_chance":        [   0,  0.1,  0.2,  0.3,  0.4,  0.5,  0.6,  0.7, 0.85, 0.95], // chance to DI a hit (away from you at low damage, toward the stage at high)
 }

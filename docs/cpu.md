@@ -40,7 +40,7 @@ double jump and recover too late.
 | **Punish** | You missed an attack (or it blocked one, or you're in landing lag after an aerial): it rushes in (dashing if far) and attacks before you can act. Gives up once you can act again. |
 | **Retreat** | Backs away for `retreat_ticks`, so it doesn't attack nonstop. |
 | **Recover** | Off the stage: double jumps and air dashes back to the nearest edge. |
-| **Hitstun** | Being hit: no control, so it does nothing until hitstun ends. |
+| **Hitstun** | Being hit: no control, but during the hitstop (or a stun) it holds a direction to DI, if it decided to DI this hit (`di_chance`). |
 
 **Reading your attacks:** when the CPU sees you start an attack, it decides
 once, for that attack, whether it will shield it (`shield_chance`) and
@@ -157,6 +157,7 @@ F5), instead of quietly leaving the higher levels at 0.
 | `hesitate_chance` | 0.6 | 0.2 | 0 | Chance to stand still for a moment before approaching. |
 | `aggression` | 0.3 | 0.5 | 0.75 | Chance to keep attacking after an attack instead of backing off. |
 | `retreat_ticks` | 50 | 30 | 18 | How long it backs off for. |
+| `di_chance` | 0 | 0.4 | 0.95 | Chance to DI a hit: away from you at low damage (to escape combos like up air juggles), toward the middle of the stage at 60% and up (to survive). |
 | `recovery_skill` | 0.2 | 0.6 | 1 | 1 = double jumps as soon as it's near the stage's top; lower waits until up to 60 px below it, but only when it's within 120 px of the edge, so it never waits itself to death. |
 
 Level 10 is meant to be near-perfect: it shields every attack it can see in
@@ -169,11 +170,16 @@ whenever the CPU walks within 150 px, 10 minutes per level):
 
 | Level | Times it got caught | Side strongs it blocked | Its hits on you | Its stocks lost | Your stocks lost |
 |---|---|---|---|---|---|
-| 1 | 110 | 0 | 0 | 10 | 0 |
-| 4 | 112 | 0 | 4 | 10 | 0 |
-| 5 | 93 | 43 | 114 | 9 | 0 |
-| 7 | 56 | 85 | 246 | 2 | 1 |
-| 10 | 15 | 184 | 411 | 0 | 9 |
+| 1 | 325 | 0 | 44 | 10 | 0 |
+| 4 | 298 | 0 | 87 | 10 | 0 |
+| 5 | 131 | 73 | 271 | 3 | 2 |
+| 7 | 85 | 105 | 383 | 0 | 9 |
+| 10 | 18 | 210 | 477 | 0 | 11 |
+
+(Side strong doesn't stun any more, so every side strong that lands is its
+own "catch"; that's why level 1 is caught more often than before. DI and
+getting the double jump back on hit are why it loses far fewer stocks from
+level 5 up.)
 
 Recovery: knocked off 48 different ways (both sides, four heights, three
 speeds, normal and slowed), no level fell from up to 160 px past the edge.

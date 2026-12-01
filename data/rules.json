@@ -30,6 +30,10 @@
 	"hitstop_per_damage": 0.5,   // ...plus half a tick per point of damage (jab about 4, side strong about 9)...
 	"hitstop_max": 12,           // ...up to 12
 	"hitstop_block_scale": 0.5,  // blocked hits freeze half as long
+
+	// Getting hit
+	"di_max_degrees": 15,     // DI: hold a direction as the hitstop ends to bend your launch by up to this much (0 = off)
+	"refresh_on_hit": true,   // getting hit gives you back your double jump and air dash
 	// Screenshake on hard hits, shield breaks and KOs (shake_max 0 turns it off).
 	"shake_min_knockback": 10,   // hits with less knockback don't shake
 	"shake_per_knockback": 0.35, // shake size in pixels per point of knockback...

@@ -1,6 +1,7 @@
 package main
 
 import "core:math"
+import "core:math/linalg"
 import "core:math/rand"
 import rl "vendor:raylib"
 
@@ -38,6 +39,7 @@ Cpu_Config :: struct {
 	spacing_chance:  [CPU_LEVELS]f32, // 0..1: chance to wait outside your reach instead of walking straight in
 	hesitate_chance: [CPU_LEVELS]f32, // 0..1: chance to stand still for a moment before approaching
 	recovery_skill:  [CPU_LEVELS]f32, // 0..1: 1 = double jumps as early as it can; lower = later (still makes it)
+	di_chance:       [CPU_LEVELS]f32, // 0..1: chance to DI a hit (see cpu_di)
 }
 
 // The values for one level, picked out of Cpu_Config.
@@ -50,6 +52,7 @@ Cpu_Settings :: struct {
 	spacing_chance:  f32,
 	hesitate_chance: f32,
 	recovery_skill:  f32,
+	di_chance:       f32,
 	attack_range:    f32,
 	dash_distance:   f32,
 	space_margin:    f32,
@@ -66,6 +69,7 @@ cpu_settings :: proc(config: Cpu_Config, level: int) -> Cpu_Settings {
 		spacing_chance  = config.spacing_chance[i],
 		hesitate_chance = config.hesitate_chance[i],
 		recovery_skill  = config.recovery_skill[i],
+		di_chance       = config.di_chance[i],
 		attack_range    = config.attack_range,
 		dash_distance   = config.dash_distance,
 		space_margin    = config.space_margin,
@@ -107,6 +111,10 @@ Cpu :: struct {
 	jump_in:       bool, // going in with a jump and an aerial instead of on foot
 	space_ticks:   int,  // how long to wait in Space before going in
 	hesitate_left: int,  // ticks left standing still before approaching
+
+	// DI: decided once per hit, held until the launch.
+	di_decided: bool,
+	di_input:   Input,
 
 	// The reaction delay: what the opponent looked like on each recent
 	// tick. The CPU acts on the one from reaction_ticks ago.
@@ -344,8 +352,20 @@ cpu_think :: proc(cpu: ^Cpu, me, opponent: Fighter, stage: Stage, settings: Cpu_
 	if me.state == .Hitstun || me.state == .Stunned || me.state == .Shield_Broken {
 		cpu_set_state(cpu, .Hitstun)
 		cpu.watching = false
-		return {}
+		// No control, but the direction it holds still DIs the launch.
+		frozen := me.state == .Stunned || (me.state == .Hitstun && me.hitstop_left > 0)
+		if !frozen {
+			cpu.di_decided = false
+			return {}
+		}
+		if !cpu.di_decided {
+			cpu.di_decided = true
+			cpu.di_input = {}
+			if rand.float32() < settings.di_chance do cpu.di_input = cpu_di(me, opponent, stage)
+		}
+		return cpu.di_input
 	}
+	cpu.di_decided = false
 	if cpu.state != .Recover && is_off_stage(me, stage) {
 		cpu_set_state(cpu, .Recover)
 	}
@@ -523,6 +543,40 @@ cpu_think :: proc(cpu: ^Cpu, me, opponent: Fighter, stage: Stage, settings: Cpu_
 		input += cpu_recover(cpu, me, stage, settings)
 	}
 	return input
+}
+
+// Which way to DI the launch it's about to get. At low damage it's a combo
+// that matters, so it DIs away from the opponent to escape follow-ups (an
+// up air juggle, say). At high damage it's a kill that matters, so it DIs
+// whichever way points its launch most toward the middle of the stage.
+CPU_SURVIVAL_DI_DAMAGE :: 60
+
+cpu_di :: proc(me, opponent: Fighter, stage: Stage) -> Input {
+	launch := me.vel
+	if me.state == .Stunned {
+		launch = me.stun_last_dir
+		if length := linalg.length(me.stun_dir_total); length > 0.01 do launch = me.stun_dir_total / length
+	}
+	if linalg.length(launch) < 0.01 do return {}
+
+	if me.damage < CPU_SURVIVAL_DI_DAMAGE {
+		return {.Right} if me.pos.x >= opponent.pos.x else {.Left}
+	}
+
+	main := main_platform(stage)
+	safe := Vec2{main.x + main.width / 2, main.y - 150}
+	to_safe := linalg.normalize(safe - me.pos)
+	choices := [?]Input{{.Left}, {.Right}, {.Up}, {.Down}, {.Left, .Up}, {.Right, .Up}, {.Left, .Down}, {.Right, .Down}}
+	best: Input
+	best_score := linalg.dot(linalg.normalize(launch), to_safe)
+	for held in choices {
+		bent := di_launch(launch, held, me.rules.di_max_degrees)
+		if score := linalg.dot(linalg.normalize(bent), to_safe); score > best_score {
+			best_score = score
+			best = held
+		}
+	}
+	return best
 }
 
 // Approach's movement: head for the opponent, or for a platform on the way

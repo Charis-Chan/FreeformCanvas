@@ -341,6 +341,8 @@ fighter_update :: proc(f: ^Fighter, input: Input, stage: Stage) {
 	f.held_since_step += input - DIRECTIONS
 	if f.hitstop_left > 0 {
 		f.hitstop_left -= 1 // frozen for the hit; presses are kept for after
+		// DI: the direction held on the last frozen tick bends the launch.
+		if f.hitstop_left == 0 && f.state == .Hitstun do apply_di(f, input & DIRECTIONS)
 		return
 	}
 	f.time_accum += f.time_scale
@@ -538,7 +540,10 @@ fighter_step :: proc(f: ^Fighter, input: Input, stage: Stage) {
 		// Frozen exactly where it was hit: no movement, no gravity.
 		f.vel = {}
 		f.stun_left -= 1
-		if f.stun_left <= 0 do launch_after_stun(f)
+		if f.stun_left <= 0 {
+			launch_after_stun(f)
+			apply_di(f, input & DIRECTIONS) // DI works on the launch after a stun too
+		}
 	}
 
 	// Physics. Dashes ignore gravity for their duration; stunned fighters

@@ -52,6 +52,10 @@ Rules :: struct {
 	hitstop_per_damage:  f32, // ...plus this many per point of damage...
 	hitstop_max:         f32, // ...up to this many
 	hitstop_block_scale: f32, // blocked hits freeze this fraction as long
+
+	// Getting hit
+	di_max_degrees: f32,  // DI: most a held direction can bend a launch (held at right angles to it)
+	refresh_on_hit: bool, // a real hit gives back the double jump and air dash
 	shake_min_knockback: f32, // hits with less knockback don't shake the screen
 	shake_per_knockback: f32, // shake size (pixels) per point of knockback...
 	shake_max:           f32, // ...up to this many pixels (0 turns shake off)
@@ -155,6 +159,10 @@ load_rules :: proc(path: string) -> (rules: Rules, ok: bool) {
 		fmt.eprintln(path, "- bounce_fixed_speed and bounce_knockback_factor must be above 0 (misspelled key?)")
 		return
 	}
+	if rules.di_max_degrees < 0 || rules.di_max_degrees > 45 {
+		fmt.eprintln(path, "- di_max_degrees must be between 0 and 45")
+		return
+	}
 	if rules.hitstop_max < 0 || rules.hitstop_block_scale < 0 || rules.shake_max < 0 || rules.shake_ticks <= 0 {
 		fmt.eprintln(path, "- hitstop and shake values can't be negative, and shake_ticks must be above 0 (misspelled key?)")
 		return
@@ -171,7 +179,7 @@ load_rules :: proc(path: string) -> (rules: Rules, ok: bool) {
 // any error, quietly breaking the higher levels.
 Cpu_Level_Lists :: struct {
 	reaction_ticks, aggression, retreat_ticks, shield_chance, punish_chance,
-	spacing_chance, hesitate_chance, recovery_skill: []f32,
+	spacing_chance, hesitate_chance, recovery_skill, di_chance: []f32,
 }
 
 load_cpu_config :: proc(path: string) -> (c: Cpu_Config, ok: bool) {
@@ -179,7 +187,7 @@ load_cpu_config :: proc(path: string) -> (c: Cpu_Config, ok: bool) {
 	defer {
 		delete(lists.reaction_ticks); delete(lists.aggression); delete(lists.retreat_ticks)
 		delete(lists.shield_chance); delete(lists.punish_chance); delete(lists.spacing_chance)
-		delete(lists.hesitate_chance); delete(lists.recovery_skill)
+		delete(lists.hesitate_chance); delete(lists.recovery_skill); delete(lists.di_chance)
 	}
 	if !load_json_file(path, &lists) do return
 	lengths := [?]struct { name: string, count: int } {
@@ -191,6 +199,7 @@ load_cpu_config :: proc(path: string) -> (c: Cpu_Config, ok: bool) {
 		{"spacing_chance", len(lists.spacing_chance)},
 		{"hesitate_chance", len(lists.hesitate_chance)},
 		{"recovery_skill", len(lists.recovery_skill)},
+		{"di_chance", len(lists.di_chance)},
 	}
 	for list in lengths {
 		if list.count != CPU_LEVELS {
@@ -220,7 +229,7 @@ load_cpu_config :: proc(path: string) -> (c: Cpu_Config, ok: bool) {
 			return
 		}
 		chances := [?]f32{c.aggression[level], c.shield_chance[level], c.punish_chance[level],
-			c.spacing_chance[level], c.hesitate_chance[level], c.recovery_skill[level]}
+			c.spacing_chance[level], c.hesitate_chance[level], c.recovery_skill[level], c.di_chance[level]}
 		for chance in chances {
 			if chance < 0 || chance > 1 {
 				fmt.eprintln(path, "- aggression, the chances and recovery_skill must be between 0 and 1")
