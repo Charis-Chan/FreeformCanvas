@@ -37,6 +37,9 @@
 	// angle: launch direction in degrees. 0 = straight forward, 45 = up and forward, 90 = straight up, -90 = straight down.
 	// cancel_into: once this move hits, pressing one of these moves cancels into it (lighter into heavier).
 	// Any move that hits can also be cancelled into a dash.
+	// travel_speed: the attacker moves forward this fast (pixels per tick) while the hitbox is active
+	//   (distance = active x travel_speed). On the ground it stops at the platform's edge; in the air it
+	//   goes straight sideways, once per jump. travel_stop_ticks: ticks to skid to a stop afterwards.
 	"moves": {
 		"Jab":             {
 			"startup": 4,
@@ -50,22 +53,24 @@
 			"opener": "Slow",
 			"cancel_into": {"Neutral_Special": true, "Side_Strong": true}
 		},
-		"Side_Strong":     {
-			"startup": 15,
+		"Side_Strong":     { // a Falcon Punch: long wind-up, big hit
+			"startup": 28,
 			"active": 8,
 			"recovery": 25,
 			"hitbox": {"x": 20,  "y": -70,  "width": 70, "height": 40},
-			"damage": 12,
-			"base_knockback": 5,
-			"knockback_growth": 10,
+			"damage": 18,
+			"base_knockback": 8,
+			"knockback_growth": 13,
 			"angle": 40,
 			"opener": "None"
 		},
-		"Neutral_Special": {
+		"Neutral_Special": { // travels: streaks forward, hitting anything it passes through
 			"startup": 7,
-			"active": 5,
+			"active": 8,
 			"recovery": 17,
-			"hitbox": {"x": 25,  "y": -75,  "width": 60, "height": 50},
+			"hitbox": {"x": -24, "y": -80,  "width": 94, "height": 70}, // his body plus the space in front (to the burst)
+			"travel_speed": 15,
+			"travel_stop_ticks": 6,
 			"damage": 8, 
 			"base_knockback": 5,
 			"knockback_growth": 8,

@@ -36,6 +36,7 @@ apply_hit :: proc(attacker, victim: ^Fighter) {
 	if rules.refresh_on_hit {
 		victim.air_jumps_left = victim.character.stats.max_air_jumps
 		victim.air_dashes_left = victim.character.stats.max_air_dashes
+		victim.air_travel_used = false
 	}
 
 	// A combo is every hit landed while the victim is in hitstun or stunned;

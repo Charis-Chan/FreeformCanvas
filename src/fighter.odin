@@ -127,6 +127,10 @@ Attack_Data :: struct {
 	opener:           Opener,
 	landing_lag:      int, // aerials only: ticks you can't act if you land during it
 	cancel_into:      [Move]bool, // moves this one can be cancelled into once it has hit
+	// A travelling attack (David's neutral special) moves the attacker
+	// forward at travel_speed while its hitbox is active; 0 = it stays put.
+	travel_speed:      f32,
+	travel_stop_ticks: int, // on the ground: ticks to skid to a stop afterwards
 }
 
 attack_total_frames :: proc(a: Attack_Data) -> int {
@@ -198,6 +202,7 @@ Fighter :: struct {
 	air_jumps_left:  int,
 	air_dashes_left: int,
 	double_jumped:   bool, // rising from a double jump (picks its sprite); cleared on any state change
+	air_travel_used: bool, // used a travelling attack in this jump (refreshed on landing or when hit)
 	dash_dir:        Vec2,
 	dash_cooldown:   int,
 	move:            Move,
@@ -470,12 +475,15 @@ fighter_step :: proc(f: ^Fighter, input: Input, stage: Stage) {
 			break
 		}
 
-		if f.grounded {
+		a := f.character.moves[f.move]
+		if a.travel_speed > 0 {
+			travel_step(f, a, dir, stage)
+		} else if f.grounded {
 			f.vel.x = 0
 		} else {
 			air_drift(f, dir)
 		}
-		if f.state_frame >= attack_total_frames(f.character.moves[f.move]) {
+		if f.state_frame >= attack_total_frames(a) {
 			set_state(f, .Idle if f.grounded else .Airborne)
 		}
 
@@ -551,7 +559,7 @@ fighter_step :: proc(f: ^Fighter, input: Input, stage: Stage) {
 
 	// Physics. Dashes ignore gravity for their duration; stunned fighters
 	// are frozen.
-	if f.state != .Dash && f.state != .Stunned {
+	if f.state != .Dash && f.state != .Stunned && !travel_hovering(f^) {
 		if f.vel.y < s.max_fall_speed {
 			f.vel.y = min(f.vel.y + s.gravity, s.max_fall_speed)
 		} else if f.state != .Hitstun {
@@ -602,12 +610,20 @@ start_dash :: proc(f: ^Fighter, input: Input) {
 
 try_start_attack :: proc(f: ^Fighter, pressed, held: Input) -> bool {
 	move, ok := select_move(f.grounded, pressed, held)
-	if !ok do return false
+	if !ok || !can_start_attack(f^, move) do return false
 	start_attack(f, move)
 	return true
 }
 
+// A travelling attack works once per jump in the air (it would fly forever
+// otherwise); landing or getting hit gives it back.
+can_start_attack :: proc(f: Fighter, move: Move) -> bool {
+	travels := f.character.moves[move].travel_speed > 0
+	return f.grounded || !travels || !f.air_travel_used
+}
+
 start_attack :: proc(f: ^Fighter, move: Move) {
+	if !f.grounded && f.character.moves[move].travel_speed > 0 do f.air_travel_used = true
 	f.move = move
 	f.b_reversed = false
 	f.hit_landed = false
@@ -626,11 +642,60 @@ try_cancel :: proc(f: ^Fighter, pressed, held: Input) -> bool {
 		return true
 	}
 	next, ok := select_move(f.grounded, pressed, held)
-	if ok && f.character.moves[f.move].cancel_into[next] {
+	if ok && f.character.moves[f.move].cancel_into[next] && can_start_attack(f^, next) {
 		start_attack(f, next)
 		return true
 	}
 	return false
+}
+
+// A travelling attack: crouch during startup, streak forward at
+// travel_speed while the hitbox is active, then skid to a stop on the
+// ground (or drift in the air). In the air it hangs in place until the
+// streak ends, so it goes straight sideways. On the ground it never slides
+// off the platform's edge.
+travel_step :: proc(f: ^Fighter, a: Attack_Data, dir: f32, stage: Stage) {
+	t := f.state_frame
+	switch {
+	case t < a.startup:
+		if f.grounded {
+			f.vel.x = 0
+		} else {
+			f.vel = {}
+		}
+	case t < a.startup + a.active:
+		f.vel.x = f.facing * a.travel_speed
+		if !f.grounded do f.vel.y = 0
+	case:
+		if f.grounded {
+			f.vel.x = move_toward(f.vel.x, 0, a.travel_speed / f32(max(a.travel_stop_ticks, 1)))
+		} else {
+			// Leaves the streak at normal air speed, not at full speed.
+			air := f.character.stats.air_speed
+			f.vel.x = clamp(f.vel.x, -air, air)
+			air_drift(f, dir)
+		}
+	}
+	if f.grounded do stop_at_edge(f, stage)
+}
+
+// In a travelling attack's startup or streak in the air: no gravity.
+travel_hovering :: proc(f: Fighter) -> bool {
+	if f.state != .Attack || f.grounded do return false
+	a := f.character.moves[f.move]
+	return a.travel_speed > 0 && f.state_frame < a.startup + a.active
+}
+
+// Keeps a grounded fighter's feet on the platform it's standing on: this
+// tick's movement stops at the edge instead of carrying it off.
+stop_at_edge :: proc(f: ^Fighter, stage: Stage) {
+	for p in stage.platforms {
+		r := p.rect
+		if f.pos.y != r.y || f.pos.x < r.x || f.pos.x > r.x + r.width do continue
+		next := clamp(f.pos.x + f.vel.x, r.x, r.x + r.width)
+		f.vel.x = next - f.pos.x
+		return
+	}
 }
 
 air_drift :: proc(f: ^Fighter, dir: f32) {
@@ -712,6 +777,7 @@ land_on_platforms :: proc(f: ^Fighter, stage: Stage, prev_feet_y: f32, drop_thro
 	if f.grounded && !was_grounded {
 		f.air_jumps_left = f.character.stats.max_air_jumps
 		f.air_dashes_left = f.character.stats.max_air_dashes
+		f.air_travel_used = false
 		// Landing ends a jump or an aerial, with landing lag: a short one
 		// after a jump, the move's own after an aerial.
 		lag := -1
