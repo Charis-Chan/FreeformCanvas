@@ -44,6 +44,15 @@
 | `assets/sprites/lucy/lucy_shield.png` | Claude Code (Anthropic) | Lucy's shield (1 frame), built pixel by pixel from my walk sprite (`lucy_walk.png`): crouched and braced with both forearms up in front of her face (the game draws the bubble over it) | Pose approved by me |
 | `assets/sprites/lucy/lucy_hitstun.png` | Claude Code (Anthropic) | Lucy's hitstun (1 frame), built pixel by pixel from my walk sprite: knocked back, eyes shut, arms and front knee trailing toward the hit; also used for stunned and shield break | Reusing hitstun for stunned (the game vibrates the sprite) was my decision |
 | `assets/sprites/lucy/lucy_double_jump.png` | Claude Code (Anthropic) | Lucy's double jump (1 frame), built pixel by pixel from my jump rise sprite (`lucy_jump_rise.png`): knees tucked to her chest, arms swept down and back, hair trailing straight down | Pose approved by me |
+| `assets/sprites/david/david_walk.png`, `david_run.png`, `david_jump_squat.png`, `david_jump_rise.png`, `david_jump_fall.png`, `david_run_turnaround.png`, `david_shield.png`, `david_double_jump.png` | Claude Code (Anthropic) | David's basic animations, made by recolouring my Lucy sprites into David's colours and replacing Lucy's head with the head from my David idle (`david_idle.png`) | Reusing Lucy's poses for David was my decision |
+| `assets/sprites/david/david_dash.png`, `david_dash_back.png` | Claude Code (Anthropic) | David's forward and backward dash (1 frame each), recoloured from Lucy's dash sprites with my David head, plus hair swept back (dash) and blown forward (dash back) | Pose approved by me |
+| `assets/sprites/david/david_hitstun.png` | Claude Code (Anthropic) | David's hitstun (1 frame), recoloured from Lucy's hitstun with my David head, eyes shut; also used for stunned and shield break | Pose approved by me |
+| `assets/sprites/david/david_jab.png` | Claude Code (Anthropic) | David's jab (3 frames), built pixel by pixel from my Lucy walk sprite recoloured as David: fist chambered, straight punch with a small blue burst, arm coming back | Blue = can slow (matches the game's slow tint) was my decision |
+| `assets/sprites/david/david_side_strong.png` | Claude Code (Anthropic) | David's side strong (3 frames): big wind-up with the fist cocked far back, full-body lunging punch with a pale burst, settle | Move inspired by Captain Falcon's Falcon Punch (Super Smash Bros. Ultimate, Nintendo) at my direction |
+| `assets/sprites/david/david_neutral_special.png` | Claude Code (Anthropic) | David's neutral special (3 frames): launch crouch, streaking forward with blue afterimages and a blue burst, skid to a stop | Move inspired by Fox/Falco's side special (Super Smash Bros. Ultimate, Nintendo) at my direction |
+| `assets/sprites/david/david_forward_aerial.png` | Claude Code (Anthropic) | David's forward aerial (3 frames): fist raised overhead, swung down in front with a pale swoosh, arm hanging | Move inspired by Mario's forward aerial (Super Smash Bros. Ultimate, Nintendo) at my direction |
+| `assets/sprites/david/david_up_aerial.png` | Claude Code (Anthropic) | David's up aerial (3 frames): backflip kick, tipping back, upside down with both legs kicking up and blue bursts at the feet, tucked upright again | Move inspired by Captain Falcon's and Mario's up aerials (Super Smash Bros. Ultimate, Nintendo) at my direction |
+| `assets/sprites/david/david_down_aerial.png` | Claude Code (Anthropic) | David's down aerial (3 frames): knees pulled up, both feet stomped straight down with a pale burst, legs pulling back up | Move inspired by Captain Falcon's down aerial (Super Smash Bros. Ultimate, Nintendo) at my direction |
 | `repo.md` | Claude Code (Anthropic) | Reformatted file listing into a code block so line breaks render | Wrote/edited the file descriptions |
 
 Design decisions (characters, openers, controls, which moves are core) are
@@ -73,6 +82,7 @@ None so far.
 | `assets/sprites/lucy/lucy_jump_squat.png` | Lucy’s jump squat / landing (1 frame), drawn by me |
 | `assets/sprites/lucy/lucy_jump_rise.png` | Lucy’s jump rise (1 frame), drawn by me |
 | `assets/sprites/lucy/lucy_jump_fall.png` | Lucy’s jump fall (1 frame), drawn by me |
+| `assets/sprites/david/david_idle.png` | David’s idle (2 frames), drawn by me. Character design is my own, inspired by Cyberpunk: Edgerunners (CD Projekt / Studio Trigger) |
 
 ## Other
 
