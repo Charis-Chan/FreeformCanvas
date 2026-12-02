@@ -49,6 +49,10 @@ hitbox can be shortened in data.
 Frame counts are art frames, not game ticks. A 3-frame jab still lasts
 17 ticks in game; each art frame is just held for several ticks.
 For attacks, split frames as: wind-up (startup) / hit pose (active) / return (recovery).
+Every attack needs all three: with only two, the hit pose (and its effect)
+stays on screen through the recovery, when the attack can no longer hit.
+The recovery frame has **no effects** (no wire, swoosh, spark or orange):
+orange on screen means a stun hitbox is active right now.
 
 | Animation | Minimum | Full | Notes |
 |---|---|---|---|
@@ -59,21 +63,21 @@ For attacks, split frames as: wind-up (startup) / hit pose (active) / return (re
 | jump_squat | 1 | 1 | crouch before leaving the ground; **reused as landing** |
 | jump_rise | 1 | 1 | going up (first and short hop) |
 | jump_fall | 1 | 1 | coming down |
-| double_jump | 1 | 2 | flip/kick; minimum can reuse jump_rise |
+| double_jump | 1 | 2 | flip/kick, shown while rising after a double jump; falls back to jump_rise if missing |
 | dash | 1 | 2 | ground dash; **reused for air dash** |
 | shield | 1 | 1 | |
-| jab | 2 | 3 | startup / active / recovery |
+| jab | 3 | 3 | startup / active / recovery |
 | side_strong | 3 | 4 | the wind-up matters: it's 15 ticks |
 | neutral_special | 3 | 4 | |
-| forward_aerial | 2 | 3 | |
-| up_aerial | 2 | 3 | |
-| down_aerial | 2 | 3 | uses the space below the feet line |
-| hitstun | 1 | 2 | being hit |
-| stunned | 1 | 2 | dizzy loop (being hit by Lucy's stun) |
-| **Total per character** | **28** | **46** | x2 characters = **56 / 92 frames** |
+| forward_aerial | 3 | 3 | |
+| up_aerial | 3 | 3 | |
+| down_aerial | 3 | 3 | uses the space below the feet line |
+| hitstun | 1 | 2 | being hit; **also used while stunned** (it vibrates) and for a broken shield |
+| **Total per character** | **32** | **44** | x2 characters = **64 / 88 frames** |
 
 Not needed: KO (fighter leaves the screen), slowed (the whole fighter runs at
-half speed, no special pose), landing (reuses jump_squat), air dash (reuses dash).
+half speed, no special pose), landing (reuses jump_squat), air dash (reuses dash),
+stunned (reuses hitstun, vibrating), dash_back (optional: falls back to dash).
 
 ## Draw order
 
@@ -82,7 +86,7 @@ yet falls back to the placeholder.
 
 1. idle -> run -> jump_rise / jump_fall -> jab -> forward_aerial -> hitstun
 2. walk, jump_squat, dash, shield, the other attacks
-3. run_turnaround, double_jump, stunned
+3. run_turnaround, double_jump
 4. Upgrade minimum animations to full
 
 ## Before drawing everything

@@ -55,7 +55,7 @@ Anim :: enum {
 	Jump_Squat,
 	Jump_Rise,
 	Jump_Fall,
-	Double_Jump,
+	Double_Jump, // rising after a double jump (falls back to Jump_Rise)
 	Dash,
 	Dash_Back, // dashing against your facing (falls back to Dash, then the placeholder)
 	Shield,
@@ -65,8 +65,7 @@ Anim :: enum {
 	Forward_Aerial,
 	Up_Aerial,
 	Down_Aerial,
-	Hitstun,
-	Stunned,
+	Hitstun, // also used while stunned (vibrating) and for a broken shield
 }
 
 // File names inside assets/sprites/<character>/.
@@ -89,7 +88,6 @@ ANIM_FILES := [Anim]string {
 	.Up_Aerial       = "up_aerial",
 	.Down_Aerial     = "down_aerial",
 	.Hitstun         = "hitstun",
-	.Stunned         = "stunned",
 }
 
 CHARACTER_FOLDERS := [Character_Id]string {

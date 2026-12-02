@@ -235,8 +235,12 @@ draw_fighter :: proc(f: Fighter, player: int, assets: Assets, show_boxes: bool) 
 	// except bluish while slowed.
 	anim := fighter_anim(f)
 	art := assets.character_sprites[f.character.id][anim]
-	if anim == .Dash_Back && !rl.IsTextureValid(art.texture) {
-		anim = .Dash // no backward dash drawn yet: use the forward one
+	// Animations that can borrow another's art when theirs isn't drawn.
+	if !rl.IsTextureValid(art.texture) {
+		#partial switch anim {
+		case .Dash_Back:   anim = .Dash      // use the forward dash
+		case .Double_Jump: anim = .Jump_Rise // use the first jump
+		}
 		art = assets.character_sprites[f.character.id][anim]
 	}
 	slowed := f.slow_left > 0
@@ -312,7 +316,9 @@ fighter_anim :: proc(f: Fighter) -> Anim {
 	case .Idle:     return .Idle
 	case .Walk:     return .Walk
 	case .Run:      return .Run
-	case .Airborne: return .Jump_Rise if f.vel.y < 0 else .Jump_Fall
+	case .Airborne:
+		if f.vel.y >= 0 do return .Jump_Fall
+		return .Double_Jump if f.double_jumped else .Jump_Rise
 	case .Dash:
 		// Straight back against your facing: dash_back. Up, down and
 		// diagonal dashes use the forward dash.
@@ -321,7 +327,7 @@ fighter_anim :: proc(f: Fighter) -> Anim {
 	case .Run_Turnaround: return .Run_Turnaround
 	case .Attack:   return MOVE_ANIMS[f.move]
 	case .Hitstun:  return .Hitstun
-	case .Stunned:  return .Stunned
+	case .Stunned:  return .Hitstun // the hitstun pose, vibrating (see draw_fighter)
 	case .Jump_Squat, .Landing: return .Jump_Squat // the same crouch pose for both
 	case .Shield:   return .Shield
 	case .Shield_Broken: return .Hitstun

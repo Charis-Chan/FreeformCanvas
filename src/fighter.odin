@@ -197,6 +197,7 @@ Fighter :: struct {
 
 	air_jumps_left:  int,
 	air_dashes_left: int,
+	double_jumped:   bool, // rising from a double jump (picks its sprite); cleared on any state change
 	dash_dir:        Vec2,
 	dash_cooldown:   int,
 	move:            Move,
@@ -331,6 +332,7 @@ set_state :: proc(f: ^Fighter, state: Fighter_State) {
 	if f.state != state {
 		f.state = state
 		f.state_frame = 0
+		f.double_jumped = false
 	}
 }
 
@@ -437,6 +439,7 @@ fighter_step :: proc(f: ^Fighter, input: Input, stage: Stage) {
 			if .Jump in pressed && f.air_jumps_left > 0 {
 				f.air_jumps_left -= 1
 				f.vel.y = -s.double_jump_velocity
+				f.double_jumped = true
 				// Holding a direction redirects you at full air speed, so a
 				// double jump can turn a launch around (a recovery tool).
 				if dir != 0 do f.vel.x = dir * s.air_speed
