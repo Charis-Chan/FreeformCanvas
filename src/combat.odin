@@ -16,11 +16,24 @@ attack_connects :: proc(attacker, victim: Fighter) -> bool {
     if attacker.hit_landed do return false
     box, active := attack_hitbox(attacker)
     if !active do return false
-    return rl.CheckCollisionRecs(box, fighter_body(victim))
+    body := fighter_body(victim)
+    if sweet, has := attack_sweetspot(attacker); has && rl.CheckCollisionRecs(sweet, body) do return true
+    return rl.CheckCollisionRecs(box, body)
+}
+
+// The move's values for this hit: the sweetspot's, if the sweetspot is
+// touching the victim (it wins over the rest of the move).
+hit_values :: proc(attacker, victim: Fighter) -> Attack_Data {
+	a := attacker.character.moves[attacker.move]
+	if sweet, has := attack_sweetspot(attacker); has && rl.CheckCollisionRecs(sweet, fighter_body(victim)) {
+		s := a.sweetspot
+		a.damage, a.base_knockback, a.knockback_growth, a.angle = s.damage, s.base_knockback, s.knockback_growth, s.angle
+	}
+	return a
 }
 
 apply_hit :: proc(attacker, victim: ^Fighter) {
-	a := attacker.character.moves[attacker.move]
+	a := hit_values(attacker^, victim^)
 	rules := attacker.rules
 	attacker.hit_landed = true // each attack hits once
 

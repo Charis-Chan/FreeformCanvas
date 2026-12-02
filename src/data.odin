@@ -267,6 +267,11 @@ load_character :: proc(path: string) -> (c: Character_Data, ok: bool) {
 			free_character(&c)
 			return
 		}
+		if a.sweetspot.hitbox.width < 0 || (a.sweetspot.hitbox.width > 0 && a.sweetspot.hitbox.height <= 0) {
+			fmt.eprintln(path, "- move", move, "has a sweetspot hitbox with no size")
+			free_character(&c)
+			return
+		}
 		if a.travel_speed < 0 || (a.travel_speed > 0 && a.travel_stop_ticks < 1) {
 			fmt.eprintln(path, "- move", move, "needs travel_speed of 0 or more, and travel_stop_ticks of at least 1 when it travels")
 			free_character(&c)

@@ -40,6 +40,8 @@
 	// travel_speed: the attacker moves forward this fast (pixels per tick) while the hitbox is active
 	//   (distance = active x travel_speed). On the ground it stops at the platform's edge; in the air it
 	//   goes straight sideways, once per jump. travel_stop_ticks: ticks to skid to a stop afterwards.
+	// sweetspot: a second hitbox with its own damage, knockback and angle. If it touches the victim,
+	//   it's used instead of the move's own values (F2 draws it in yellow).
 	"moves": {
 		"Jab":             {
 			"startup": 4,
@@ -78,11 +80,18 @@
 			"opener": "Slow",
 			"cancel_into": {"Side_Strong": true}
 		},
-		"Forward_Aerial":  {
-			"startup": 6,
+		"Forward_Aerial":  { // overhead punch; the fist spikes (like Mario's)
+			"startup": 12,
 			"active": 5,
 			"recovery": 12,
 			"hitbox": {"x": 25,  "y": -75,  "width": 90, "height": 45},
+			"sweetspot": {
+				"hitbox": {"x": 30, "y": -48, "width": 45, "height": 30}, // the fist at the bottom of the swing
+				"damage": 10,
+				"base_knockback": 5,
+				"knockback_growth": 11,
+				"angle": -80,
+			},
 			"damage": 7, 
 			"base_knockback": 5,
 			"knockback_growth": 10,

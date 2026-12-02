@@ -131,6 +131,18 @@ Attack_Data :: struct {
 	// forward at travel_speed while its hitbox is active; 0 = it stays put.
 	travel_speed:      f32,
 	travel_stop_ticks: int, // on the ground: ticks to skid to a stop afterwards
+	sweetspot:         Sweetspot,
+}
+
+// A second, smaller hitbox on a move (David's forward air fist, like
+// Mario's). When it touches the victim, its values replace the move's own;
+// anywhere else the move hits normally. A width of 0 means no sweetspot.
+Sweetspot :: struct {
+	hitbox:           rl.Rectangle,
+	damage:           f32,
+	base_knockback:   f32,
+	knockback_growth: f32,
+	angle:            f32,
 }
 
 attack_total_frames :: proc(a: Attack_Data) -> int {
@@ -809,8 +821,22 @@ attack_hitbox :: proc(f: Fighter) -> (box: rl.Rectangle, active: bool) {
 		return {}, false
 	}
 
-	box = a.hitbox
-	box.x = f.pos.x + box.x if f.facing > 0 else f.pos.x - box.x - box.width
-	box.y = f.pos.y + box.y
-	return box, true
+	return place_box(f, a.hitbox), true
+}
+
+// The current attack's sweetspot in world space, while the attack is active.
+attack_sweetspot :: proc(f: Fighter) -> (box: rl.Rectangle, active: bool) {
+	if _, on := attack_hitbox(f); !on do return {}, false
+	s := f.character.moves[f.move].sweetspot
+	if s.hitbox.width <= 0 do return {}, false
+	return place_box(f, s.hitbox), true
+}
+
+// A box from move data (relative to the feet, x toward the facing) placed
+// in the world.
+place_box :: proc(f: Fighter, box: rl.Rectangle) -> rl.Rectangle {
+	b := box
+	b.x = f.pos.x + box.x if f.facing > 0 else f.pos.x - box.x - box.width
+	b.y = f.pos.y + box.y
+	return b
 }

@@ -17,6 +17,7 @@ SOFT_EDGE_COLOR     :: rl.Color{200, 200, 215, 255}
 HUD_PANEL_COLOR     :: rl.Color{20, 20, 28, 170}
 TEXT_SHADOW_COLOR   :: rl.Color{0, 0, 0, 200}
 HITBOX_COLOR        :: rl.Color{255, 60, 60, 140}
+SWEETSPOT_COLOR     :: rl.Color{255, 230, 60, 170} // drawn over the hitbox
 SLOW_TINT           :: rl.Color{140, 190, 255, 255} // slowed fighters are drawn bluish
 SLOW_CLOCK_COLOR    :: rl.Color{110, 200, 255, 255}
 BODY_BOX_COLOR      :: rl.Color{255, 255, 0, 160}
@@ -255,6 +256,9 @@ draw_fighter :: proc(f: Fighter, player: int, assets: Assets, show_boxes: bool) 
 		rl.DrawRectangleLinesEx(body, 2, BODY_BOX_COLOR)
 		if box, active := attack_hitbox(f); active {
 			rl.DrawRectangleRec(box, HITBOX_COLOR)
+		}
+		if sweet, has := attack_sweetspot(f); has {
+			rl.DrawRectangleRec(sweet, SWEETSPOT_COLOR)
 		}
 		// Debug state label under the feet, out of the way of the tag.
 		label := MOVE_LABELS[f.move] if f.state == .Attack else STATE_LABELS[f.state]
