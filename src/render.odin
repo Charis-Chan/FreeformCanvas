@@ -244,7 +244,8 @@ draw_fighter :: proc(f: Fighter, player: int, assets: Assets, show_boxes: bool) 
 		art = assets.character_sprites[f.character.id][anim]
 	}
 	slowed := f.slow_left > 0
-	if rl.IsTextureValid(art.texture) {
+	has_art := rl.IsTextureValid(art.texture)
+	if has_art {
 		draw_sprite(art, anim_frame(f, anim, art.frame_count), draw_pos, f.facing, SLOW_TINT if slowed else rl.WHITE)
 	} else {
 		draw_sprite(assets.fighter_sprite, 0, draw_pos, f.facing, SLOW_TINT if slowed else color)
@@ -260,7 +261,9 @@ draw_fighter :: proc(f: Fighter, player: int, assets: Assets, show_boxes: bool) 
 		width := rl.MeasureTextEx(assets.font, label, 16, TEXT_SPACING).x
 		draw_text(assets, label, f.pos.x - width / 2, f.pos.y + 6, 16, rl.RAYWHITE)
 	}
-	if f.state == .Dash {
+	// The placeholder has no dash pose, so a white outline marks the dash.
+	// Real art shows the dash itself (and F2 labels the state).
+	if f.state == .Dash && !has_art {
 		rl.DrawRectangleLinesEx(body, 3, rl.RAYWHITE)
 	}
 
