@@ -29,7 +29,7 @@
 | `docs/controls.md` | Claude Code (Anthropic) | How-to-play guide (goal, modes, controls, moves, Stun and Slow, debug keys) from the game's code | |
 | `docs/playtest_feedback.md` | Claude Code (Anthropic) | Playtest feedback list, from my playtest notes | |
 | `docs/cpu.md` | Claude Code (Anthropic) | CP4 write-up: CPU states, transitions and the movement justification, written from my decisions; levels, new states and test results | |
-| `docs/cpu_guide.md` | Claude Code (Anthropic) | Step-by-step guide with explained code for the CPU opponent, written from my decisions | |
+| `docs/cpu_guide.md` | Claude Code (Anthropic) | Explanation of the CPU opponent code (first version: the step-by-step CP4 typing guide; rewritten to explain the current CPU), written from my decisions | |
 | `docs/collision_guide.md` | Claude Code (Anthropic) | Step-by-step guide with explained code for hit detection, damage, knockback angles and hitstun, written from my decisions | |
 | `docs/sprite_spec.md` | Claude Code (Anthropic) | Sprite spec (canvas, feet line, files, animation list, draw order), written from my decisions | Changed the file naming to `<character>_<animation>.png` |
 | `assets/sprites/lucy/lucy_dash.png` | Claude Code (Anthropic) | Lucy's forward dash (1 frame), built pixel by pixel from my run sprite (`lucy_run.png`): lower and further forward, hair and arms swept further back, back leg stretched out | Pose direction and revisions by me (thicker back leg) |
