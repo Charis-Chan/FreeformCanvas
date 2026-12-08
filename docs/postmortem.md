@@ -5,9 +5,9 @@ Freeform Canvas is a platform fighting game geared to showcase flashy combos and
 3 things that went well include the following:
 
 - all the tuning lives in the data
-- - with all of the data living directly in the data folder, it is well organized and easy to read to tune the numbers with a way to reload with the game opoen
-- - every playtest fix/change was a data edit within the data folder.
-- - worked well since wrong valies are printed out and prevents the issue from becoming silent bugs.
+- - with all of the data living directly in the data folder, it is well organized and easy to read to tune the numbers with a way to reload with the game open
+- - every tuning fix was a data edit within the data folder.
+- - worked well since wrong values are printed out and prevents the issue from becoming silent bugs.
 - - this made it really easy to balance as all the numbers were right in front of me with an easy access to be able to check it directly in game right after a change is made.
 
 - playtests drove change:
@@ -16,27 +16,27 @@ Freeform Canvas is a platform fighting game geared to showcase flashy combos and
 - - the request that surprised me the most was how side strong was way too strong at first to the point it made the game way too trivial.
 
 - Core fully shipped
-- - every feature the in the Code section of the scope.md was shipped.
-- - while the core features grew around 3x its original size with nothing removed, every change was written with a reason attatched as to why it was added.
+- - every feature in the Core section of the scope.md was shipped.
+- - while the core features grew 3 separate times with nothing removed, every change was written with a reason attached as to why it was added.
 - - every addition was worth adding since it affected the feel of movement, loops, and gameplay and greatly improved the experience of the game.
 
 3 things that did not go as well include the following:
 
 - Art
-- - Art was a really big bottleneck due to time constraints and burnout. a lot of sprites were redrawn to match the feel of the gmae while some were changed to match the data of moves.
-- - 7 sprites were handdrawn while 29 were made with Claude Code.
+- - Art was a really big bottleneck due to time constraints and burnout. a lot of sprites were redrawn to match the feel of the game while some were changed to match the data of moves.
+- - 7 sprite sheets were handdrawn while 29 were made with Claude Code.
 - - Because of how late David's (character 2) sprites came in, the playtesters did not get to see his moves and animations (still playtested by me to ensure it still fit)
 - - due to intense burnout, spriting became difficult to complete solely by hand and needed the help of AI to complete the sprites and animations
 
-- balance problems were foudn late
-- - many of the balancing issues came very late into the development as noted by the dates in the playtest_notes.md
+- balance problems were found late
+- - many of the balancing issues came very late into the development as noted by the dates in the playtest_notes.md due to burnout
 - - earlier playtesting would have been able to resolve some of the issues that were found later on that could have been implemented sooner to maintain the balancing of the game
 
 - multi-chat workflow
 - - multiple AI chats were run in parallel that also edited the same files, leading to accidental overrides occasionally.
-- - some files had to be rewritten multiple times do to a conflict in the 2 chats version of files
+- - some files had to be rewritten multiple times due to a conflict in the 2 chats version of files
 - - this was fixed by ensuring that the version of the file was checked before changes were made to it.
-- - a way to remedy this from the beginning was to include in the instructions to constantly cross-check the file they have before editting it to ensure its the same, leading to less conflcits and rewritten files.
+- - a way to remedy this from the beginning was to include in the instructions to constantly cross-check the file they have before editing it to ensure its the same, leading to less conflicts and rewritten files.
 
 # Known Bugs
 - level 1 CPU vs CPU matches would take really long
