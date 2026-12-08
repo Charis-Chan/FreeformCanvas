@@ -29,7 +29,7 @@ Freeform Canvas is a platform fighting game geared to showcase flashy combos and
 - - due to intense burnout, spriting became difficult to complete solely by hand and needed the help of AI to complete the sprites and animations
 
 - balance problems were found late
-- - many of the balancing issues came very late into the development as noted by the dates in the playtest_notes.md due to burnout
+- - many of the balancing issues came very late into the development due to burnout and lack of consistent playtesting
 - - earlier playtesting would have been able to resolve some of the issues that were found later on that could have been implemented sooner to maintain the balancing of the game
 
 - multi-chat workflow
