@@ -99,5 +99,5 @@ ATTRIBUTION.md  AI use and third-party assets
 
 ## Credits
 
-Made by [YOUR NAME] for CSCI 4160U. Art, sounds, fonts and AI use are
+Made by Charis Chan for CSCI 4160U. Art, sounds, fonts and AI use are
 listed in [ATTRIBUTION.md](ATTRIBUTION.md).
