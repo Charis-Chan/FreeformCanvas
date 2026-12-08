@@ -103,4 +103,4 @@ The full list, file by file, is in `ATTRIBUTION.md`.
 
 ## Trailer
 
-[Trailer: add the file name or link here]
+[store/trailer.mp4](trailer.mp4) (81 seconds)
