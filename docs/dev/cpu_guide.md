@@ -441,7 +441,7 @@ Bot test results (a bot that only side-strongs when the CPU walks in,
   the platform that gets you closest. Enough for this stage.
 - **Known limits:** no combos (it picks one attack at a time), no ledge or
   wall play. Combo routes per character are on the after-game list in
-  `scope.md`.
+  `docs/dev/scope.md`.
 
 ---
 

@@ -19,9 +19,9 @@ The player will play against another player or a CPU opponent and try to kill th
 ### **Primary Mechanics:** 
 
 - Playable character: jump, double jump, walk, run, normals, strongs, specials, aerials, dashes, shields
-- Scope locked for CP2, see docs/scope.md
+- Scope locked for CP2, see docs/dev/scope.md
 
-### **Secondary Mechanics (Core — see docs/scope.md):** 
+### **Secondary Mechanics (Core — see docs/dev/scope.md):** 
 
 - Freeform combo openers:  
 	- Character 1: Stun (I)  
@@ -48,7 +48,7 @@ The player will play against another player or a CPU opponent and try to kill th
 	- combo scaling: decreased hitstun for consecutive hits, providing an end to combos
 	- attack decay: using same attack repeatedly within a short window has decreased damage
 
-### **Tertiary Mechanics (Stretch — see docs/scope.md):** 
+### **Tertiary Mechanics (Stretch — see docs/dev/scope.md):** 
 
 - Combo extender (strictly aerial):  
 	- Platform spawner  

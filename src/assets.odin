@@ -39,7 +39,7 @@ Sprite :: struct {
 	feet_row:    i32,  // pixel row (0 = top) holding the lowest foot pixel; drawn at the fighter's feet
 }
 
-// Character art (see docs/sprite_spec.md): one PNG per animation, 64x64
+// Character art (see docs/dev/sprite_spec.md): one PNG per animation, 64x64
 // frames in one row, shown at 3x, facing right, lowest foot pixel on row 51.
 ART_FRAME_SIZE :: 64
 ART_SCALE :: 3
@@ -180,7 +180,7 @@ load_art_sprite :: proc(path: cstring) -> (s: Sprite, ok: bool) {
 		return
 	}
 	if tex.height != ART_FRAME_SIZE || tex.width % ART_FRAME_SIZE != 0 {
-		fmt.eprintf("%s is %dx%d; expected %d px tall and a multiple of %d wide (see docs/sprite_spec.md)\n",
+		fmt.eprintf("%s is %dx%d; expected %d px tall and a multiple of %d wide (see docs/dev/sprite_spec.md)\n",
 			path, tex.width, tex.height, ART_FRAME_SIZE, ART_FRAME_SIZE)
 		rl.UnloadTexture(tex)
 		return

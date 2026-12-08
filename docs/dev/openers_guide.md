@@ -483,9 +483,9 @@ Keep F2 on.
 - Original work: the opener code in `src/combat.odin` (`apply_hit` changes,
   `can_be_stunned`, `launch_after_stun`, `update_opener_timers`), typed by me
   from an AI-provided, line-by-line explained example
-  (`docs/openers_guide.md`).
+  (`docs/dev/openers_guide.md`).
 - AI table:
-  - `docs/openers_guide.md` (Claude Code, written from my decisions)
+  - `docs/dev/openers_guide.md` (Claude Code, written from my decisions)
   - `src/render.odin`: add "stun vibration and HUD, slow tint and clock"
   - `src/fighter.odin`, `src/data.odin`, `src/cpu.odin`, `src/game.odin`:
     add "openers: Stunned state, opener timers, new rules, F1 removed",
