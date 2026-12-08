@@ -65,9 +65,10 @@ MOVE_ANIMS := [Move]Anim {
 }
 
 TITLE_LABELS := [Title_Choice]cstring {
-	.Vs_Cpu   = "VS CPU",
-	.Versus   = "VERSUS",
-	.Controls = "CONTROLS",
+	.Vs_Cpu     = "VS CPU",
+	.Versus     = "VERSUS",
+	.Cpu_Vs_Cpu = "CPU VS CPU",
+	.Controls   = "CONTROLS",
 }
 
 PAUSE_LABELS := [Pause_Choice]cstring {
@@ -114,7 +115,8 @@ render :: proc(game: Game, assets: Assets) {
 		for choice in Title_Choice {
 			draw_menu_item(assets, TITLE_LABELS[choice], 360 + f32(int(choice)) * 44, choice == game.title_choice)
 		}
-		draw_text_centered(assets, "W/S to choose, ENTER to select, ESC to quit", 510, 20, rl.RAYWHITE)
+		hint_y := 360 + f32(len(Title_Choice)) * 44 + 20
+		draw_text_centered(assets, "W/S to choose, ENTER to select, ESC to quit", hint_y, 20, rl.RAYWHITE)
 	case .Controls:
 		draw_controls(game, assets)
 	case .Char_Select:
@@ -165,11 +167,11 @@ draw_match :: proc(game: Game, assets: Assets) {
 		draw_fighter(f, i, assets, game.show_boxes)
 	}
 
-	// The CPU's current state above its tag, for showing the state machine
+	// Each CPU's current state above its tag, for showing the state machine
 	// working (on with the F2 debug boxes).
-	if game.mode == .Vs_Cpu && game.show_boxes {
-		f := game.fighters[1]
-		label := rl.TextFormat("CPU: %s", CPU_STATE_LABELS[game.cpu.state])
+	for f, i in game.fighters {
+		if !is_cpu(game, i) || !game.show_boxes do continue
+		label := rl.TextFormat("CPU: %s", CPU_STATE_LABELS[game.cpus[i].state])
 		width := rl.MeasureTextEx(assets.font, label, 18, TEXT_SPACING).x
 		draw_text(assets, label, f.pos.x - width / 2, fighter_body(f).y - 52, 18, rl.YELLOW)
 	}
@@ -504,9 +506,9 @@ key_name :: proc(key: rl.KeyboardKey) -> cstring {
 // Menus: character select, pause, results.
 // ---------------------------------------------------------------------------
 
-// "P1", "P2", or "CPU LV5" for the CPU in VS CPU.
+// "P1", "P2", or "CPU LV5" for a side the CPU plays.
 player_name :: proc(game: Game, player: int) -> cstring {
-	if player == 1 && game.mode == .Vs_Cpu do return rl.TextFormat("CPU LV%d", game.cpu_level)
+	if is_cpu(game, player) do return rl.TextFormat("CPU LV%d", game.cpu_levels[player])
 	return rl.TextFormat("P%d", player + 1)
 }
 
@@ -536,7 +538,12 @@ draw_portrait :: proc(assets: Assets, id: Character_Id, feet: Vec2, facing: f32,
 draw_char_select :: proc(game: Game, assets: Assets) {
 	rl.DrawRectangleRec({0, 0, SCREEN_WIDTH, 72}, HUD_PANEL_COLOR)
 	draw_text(assets, "CHOOSE YOUR FIGHTER", 40, 18, 38, rl.RAYWHITE)
-	mode: cstring = "VS CPU" if game.mode == .Vs_Cpu else "VERSUS"
+	mode: cstring
+	switch game.mode {
+	case .Vs_Cpu:     mode = TITLE_LABELS[.Vs_Cpu]
+	case .Versus:     mode = TITLE_LABELS[.Versus]
+	case .Cpu_Vs_Cpu: mode = TITLE_LABELS[.Cpu_Vs_Cpu]
+	}
 	mode_w := rl.MeasureTextEx(assets.font, mode, 30, TEXT_SPACING).x
 	draw_text(assets, mode, SCREEN_WIDTH - 40 - mode_w, 22, 30, rl.RAYWHITE)
 
@@ -544,7 +551,7 @@ draw_char_select :: proc(game: Game, assets: Assets) {
 		card := rl.Rectangle{f32(120 + side * 560), 100, 480, 480}
 		color := PLAYER_COLORS[side]
 		ready := game.ready[side]
-		// In VS CPU the CPU's card is only being picked once P1 is ready.
+		// With a CPU, the right card is only being picked once the left is ready.
 		choosing := !ready && (game.mode == .Versus || side == 0 || game.ready[0])
 
 		rl.DrawRectangleRounded(card, 0.06, 8, HUD_PANEL_COLOR)
@@ -577,6 +584,8 @@ draw_char_select :: proc(game: Game, assets: Assets) {
 	help: cstring
 	if game.mode == .Versus {
 		help = "P1: A/D to pick, P to lock in, O to change     P2: arrows to pick, Comma to lock in, M to change"
+	} else if game.mode == .Cpu_Vs_Cpu {
+		help = "A/D to pick, W/S to change the level, P or ENTER to lock in, O to go back"
 	} else if !game.ready[0] {
 		help = "A/D to pick, P or ENTER to lock in"
 	} else {

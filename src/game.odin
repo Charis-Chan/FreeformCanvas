@@ -15,13 +15,25 @@ Game_State :: enum {
 Title_Choice :: enum {
 	Vs_Cpu,
 	Versus,
+	Cpu_Vs_Cpu,
 	Controls,
 }
 
 // Chosen on the title screen.
 Game_Mode :: enum {
-	Vs_Cpu, // player 2 is the CPU
-	Versus, // two players on one keyboard
+	Vs_Cpu,     // player 2 is the CPU
+	Versus,     // two players on one keyboard
+	Cpu_Vs_Cpu, // both players are CPUs (to watch, or to demo the game)
+}
+
+// Whether a side is played by the CPU in the current mode.
+is_cpu :: proc(g: Game, side: int) -> bool {
+	switch g.mode {
+	case .Vs_Cpu:     return side == 1
+	case .Versus:     return false
+	case .Cpu_Vs_Cpu: return true
+	}
+	return false
 }
 
 // The options on the pause menu.
@@ -72,8 +84,8 @@ Game :: struct {
 	title_choice:    Title_Choice,
 	controls_player: int,  // whose keys the controls screen shows (0 or 1)
 	quit:            bool, // Esc on the title screen or in a match
-	cpu:      Cpu, // drives player 2 in .Vs_Cpu
-	cpu_level: int, // 1..CPU_LEVELS, chosen on character select
+	cpus:       [2]Cpu, // one per side; used for the sides is_cpu says are CPUs
+	cpu_levels: [2]int, // 1..CPU_LEVELS, chosen on character select
 
 	// Character select. In VS CPU, player 1 picks both characters: their
 	// own, then (once ready) the CPU's and its level.
@@ -131,7 +143,7 @@ game_init :: proc() -> (g: Game, ok: bool) {
 	cpu_config, cpu_ok := load_cpu_config(CPU_FILE)
 	if !cpu_ok do return
 	g.cpu_config = cpu_config
-	g.cpu_level = cpu_config.default_level
+	g.cpu_levels = cpu_config.default_level
 	g.picks = DEFAULT_PICKS
 
 	g.state = .Title
@@ -146,7 +158,7 @@ start_match :: proc(g: ^Game) {
 		facing: f32 = 1 if i == 0 else -1
 		g.fighters[i] = fighter_make(character, &g.rules, g.stage.spawns[i], facing)
 	}
-	g.cpu = {entered = true}
+	g.cpus = {{entered = true}, {entered = true}}
 	g.shake_left = 0
 	g.paused = false
 	g.stats = {}
@@ -232,6 +244,9 @@ game_update :: proc(g: ^Game) {
 			case .Versus:
 				g.mode = .Versus
 				open_char_select(g)
+			case .Cpu_Vs_Cpu:
+				g.mode = .Cpu_Vs_Cpu
+				open_char_select(g)
 			case .Controls:
 				g.controls_player = 0
 				g.controls_from_pause = false
@@ -297,7 +312,8 @@ cycle :: proc(choice: $E, step: int) -> E {
 // Character select: each player changes their pick with left/right and
 // locks it in with their Attack key (player 1 can also use Enter); Special
 // unlocks it. In VS CPU, player 1 then picks the CPU's character (left/right)
-// and level (up/down) and confirms again to start. Esc goes back to the
+// and level (up/down) and confirms again to start. In CPU VS CPU, player 1
+// does the same for both CPUs, left side first. Esc goes back to the
 // title (or unlocks first, if anyone is locked in).
 char_select_update :: proc(g: ^Game, held: [2]Input, confirm_pressed, back_pressed: bool) {
 	pressed: [2]Input
@@ -316,24 +332,25 @@ char_select_update :: proc(g: ^Game, held: [2]Input, confirm_pressed, back_press
 		return
 	}
 
-	// Who controls which side: in VS CPU player 1 does both (the CPU's side
-	// once their own is locked in).
+	// Who controls which side: with any CPU, player 1 does both (the right
+	// side once the left one is locked in).
+	one_picker := g.mode != .Versus
 	controller := [2]int{0, 1}
-	if g.mode == .Vs_Cpu do controller[1] = 0
+	if one_picker do controller[1] = 0
 
 	// Taken before either side changes, so one press can't lock in player
 	// 1's pick and the CPU's at once.
 	p1_was_ready := g.ready[0]
 	for side in 0 ..< 2 {
 		p := pressed[controller[side]]
-		// In VS CPU, player 1's keys work on the CPU's side only once their
-		// own pick is locked in, and on their own side only until then.
-		active := g.mode == .Versus || (side == 0) != p1_was_ready
+		// With one picker, player 1's keys work on the right side only once
+		// the left is locked in, and on the left side only until then.
+		active := !one_picker || (side == 0) != p1_was_ready
 		if !active do continue
 
 		if .Special in p {
-			if g.mode == .Vs_Cpu && side == 1 {
-				g.ready[0] = false // back to changing their own pick
+			if one_picker && side == 1 {
+				g.ready[0] = false // back to changing the left pick
 			} else {
 				g.ready[side] = false
 			}
@@ -344,9 +361,9 @@ char_select_update :: proc(g: ^Game, held: [2]Input, confirm_pressed, back_press
 			step := -1 if .Left in p else 1
 			g.picks[side] = cycle(g.picks[side], step)
 		}
-		if g.mode == .Vs_Cpu && side == 1 && (.Up in p || .Down in p) {
+		if is_cpu(g^, side) && (.Up in p || .Down in p) {
 			step := 1 if .Up in p else -1
-			g.cpu_level = clamp(g.cpu_level + step, 1, CPU_LEVELS)
+			g.cpu_levels[side] = clamp(g.cpu_levels[side] + step, 1, CPU_LEVELS)
 		}
 		if .Attack in p do g.ready[side] = true
 	}
@@ -358,8 +375,9 @@ match_update :: proc(g: ^Game) {
 	for &t in g.last_hit_ticks do t += 1
 	for &f, i in g.fighters {
 		input := read_input(g.bindings[i])
-		if i == 1 && g.mode == .Vs_Cpu {
-			input = cpu_update(&g.cpu, f, g.fighters[0], g.stage, cpu_settings(g.cpu_config, g.cpu_level))
+		if is_cpu(g^, i) {
+			settings := cpu_settings(g.cpu_config, g.cpu_levels[i])
+			input = cpu_update(&g.cpus[i], f, g.fighters[1 - i], g.stage, settings)
 		}
 		fighter_update(&f, input, g.stage)
 

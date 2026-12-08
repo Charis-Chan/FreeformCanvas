@@ -436,10 +436,7 @@ cpu_think :: proc(cpu: ^Cpu, me, opponent: Fighter, stage: Stage, settings: Cpu_
 		// reach, then the aerial comes out as it falls onto them.
 		if cpu.jump_in && me.grounded && abs(dy) < 40 && abs(dx) < JUMP_IN_DISTANCE {
 			cpu.jump_in = false
-			press(cpu, &input, .Jump)
-			if .Jump in input {
-				cpu.jump_hold = int(f32(me.character.stats.jump_squat_frames) / me.time_scale) + 2
-			}
+			cpu_jump(cpu, me, &input)
 			input += {.Right} if dx > 0 else {.Left}
 			break
 		}
@@ -590,17 +587,20 @@ cpu_move_toward :: proc(cpu: ^Cpu, me, opponent: Fighter, stage: Stage, settings
 	tx := target.x - me.pos.x
 	ty := target.y - me.pos.y // negative = target is above
 	toward: f32 = 1 if tx > 0 else -1
-	if abs(tx) > 10 do input += steer(me, stage, toward)
+	step: Input
+	if abs(tx) > 10 do step = steer(me, stage, toward)
+	input += step
 
 	if me.grounded {
 		if ty < -40 && abs(tx) < 150 {
-			press(cpu, &input, .Jump) // target is above: jump (a full hop)
-			if .Jump in input {
-				// Hold it through the jump squat (longer if slowed).
-				cpu.jump_hold = int(f32(me.character.stats.jump_squat_frames) / me.time_scale) + 2
-			}
+			cpu_jump(cpu, me, &input) // target is above: jump (a full hop)
 		} else if dy > 60 && on_soft_platform(me, stage) {
 			input += {.Down} // opponent is below: drop through
+		} else if abs(tx) > 10 && step == {} && on_soft_platform(me, stage) {
+			// Stopped at the edge of a platform with the target past it (on
+			// the other side platform, say): hop across. The main stage is
+			// under every soft platform, so falling short is safe.
+			cpu_jump(cpu, me, &input)
 		} else if abs(dx) > settings.dash_distance && me.dash_cooldown == 0 && room_ahead(me, stage, toward) > 200 {
 			press(cpu, &input, .Dash) // close the gap
 		}
@@ -611,6 +611,15 @@ cpu_move_toward :: proc(cpu: ^Cpu, me, opponent: Fighter, stage: Stage, settings
 		}
 	}
 	return input
+}
+
+// Presses Jump (if it has been let go long enough) and holds it through the
+// jump squat, longer if slowed, so it's a full hop.
+cpu_jump :: proc(cpu: ^Cpu, me: Fighter, input: ^Input) {
+	press(cpu, input, .Jump)
+	if .Jump in input^ {
+		cpu.jump_hold = int(f32(me.character.stats.jump_squat_frames) / me.time_scale) + 2
+	}
 }
 
 // Off the stage: get back to the nearest edge. Lower recovery_skill waits

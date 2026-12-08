@@ -18,6 +18,7 @@ On the title screen, choose with **W / S** (or the **arrow keys**) and press
 
 - **VS CPU**: you (player 1) against the computer.
 - **VERSUS**: two players on one keyboard.
+- **CPU VS CPU**: two CPUs fight each other, to watch (or to demo the game).
 - **CONTROLS**: shows each player's keys (switch between P1 and P2 with
   A / D or the arrow keys; Enter or Esc goes back).
 
@@ -35,6 +36,10 @@ Both players pick from Lucy and David (both picking the same one is fine).
   **Enter** to start. **O** goes back to your own pick. Higher levels react
   faster, shield your attacks, punish your misses, and wait just outside
   your reach.
+- **CPU VS CPU:** player 1 sets up both sides, the left one first: **A / D**
+  for its character, **W / S** for its level, **P** or **Enter** to lock it
+  in; then the same for the right side, which starts the match. **O** goes
+  back to the left side. Esc pauses the match as usual.
 - **Esc** unlocks everyone, or goes back to the title if nobody is locked in.
 
 ### During and after a match
@@ -193,5 +198,5 @@ For testing, not part of the final game.
 
 | Key | What it does |
 |---|---|
-| F2 | Show / hide hitboxes and body boxes (off by default). In VS CPU it also shows the CPU's current state above its head. Also shows each player's combo (hits and hitstun %) and attack decay on their side of the screen. |
+| F2 | Show / hide hitboxes and body boxes (off by default). In VS CPU and CPU VS CPU it also shows each CPU's current state above its head. Also shows each player's combo (hits and hitstun %) and attack decay on their side of the screen. |
 | F5 | Reload all data files (character stats, moves, stage, rules, CPU) without restarting |

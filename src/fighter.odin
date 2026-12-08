@@ -39,7 +39,7 @@ P1_BINDINGS := Key_Bindings {
 	.Shield  = .LEFT_BRACKET,
 }
 
-// Player 2 is a stand-in until the CPU opponent (CP4) takes this slot.
+// Player 2's keys in VERSUS (in the CPU modes the CPU presses its buttons).
 // Uses keys that exist on laptop keyboards (no numpad).
 P2_BINDINGS := Key_Bindings {
 	.Left    = .LEFT,

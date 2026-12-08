@@ -329,6 +329,8 @@ target is the opponent, who is followed every tick.
 
 - **On the ground:** target above and within 150 px across → full hop.
   Opponent below and it's on a soft platform → hold Down to drop through.
+  Stopped at a soft platform's edge with the target past it (the other side
+  platform) → hop across (`cpu_jump`, the same full hop).
   Far away (over `dash_distance`, 300 px) with room → dash.
 - **In the air:** double jump once it starts falling, if still below the
   target.
@@ -406,6 +408,8 @@ Play vs CPU and hold **F2** to see its state.
 | Whiff an attack near it | 10 | PUNISH every time |
 | Knock it off stage (up to 160 px out) | 1 and 10 | RECOVER, makes it back; level 1 double jumps late |
 | Stand on a high platform | any | Jumps to the platform below, then onto yours |
+| Stand on one side platform, CPU on the other | any | Hops across to you (used to stand at its edge forever) |
+| CPU VS CPU, any characters, levels 3 to 10 | both | The match ends in 1.5 to 5 minutes, no self-destructs |
 | Up air juggle at low % | 10 | DIs out after a hit or two |
 | Side strong at 150% | 1 / 10 | Level 1 dies; level 10 often lives (DIs toward the stage) |
 | Slow it with an opener | any | Still jumps, dashes and attacks (buttons released long enough) |

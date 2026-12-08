@@ -1,6 +1,7 @@
 # CPU Opponent (CP4)
 
-The CPU plays player 2 when **VS CPU** is chosen on the title screen. The code
+The CPU plays player 2 when **VS CPU** is chosen on the title screen, and both
+players in **CPU VS CPU** (each side has its own CPU and level). The code
 is in `src/cpu.odin`, and its tuning is in `data/cpu.json` (F5 reloads it).
 
 **Level:** on character select, once player 1 has locked in their own
@@ -131,6 +132,14 @@ nearest safe point on the stage's edge as the target.
   would be out of date as soon as it was made.
 - In a platform fighter, how the CPU moves is part of how it fights (spacing,
   backing off, recovering). Steering gives that directly.
+
+**Side platform to side platform:** the CPU never walks off a platform's edge
+(`steer` stops it 40 px short). With the opponent on the other side platform,
+at the same height, there was no reason to jump or drop, so it stood at the
+edge for good. Two CPUs in CPU VS CPU did this to each other until the match
+never ended (4 of 20 test matches). Now, stopped at a soft platform's edge
+with its target further on, it hops across. The main stage is under every soft
+platform, so a hop that falls short is safe.
 
 **Why not A\* or another graph search:** with four platforms, a search would
 always produce the same answer the waypoint rule does, at much more cost and
